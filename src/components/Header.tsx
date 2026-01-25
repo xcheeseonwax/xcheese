@@ -18,6 +18,9 @@ export const Header = () => {
           <a href="#collection" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
             Collection
           </a>
+          <a href="/xcheese" className="text-sm font-medium text-primary hover:text-primary/80 transition-colors">
+            xCHEESE
+          </a>
           <a href="#community" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
             Community
           </a>
