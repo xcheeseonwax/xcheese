@@ -4,8 +4,8 @@ import { Footer } from '@/components/Footer';
 import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
 import { EmergencyStatus } from '@/components/xcheese/EmergencyStatus';
-import { CheeseHole } from '@/components/CheeseHole';
-import { Sparkles, Shield, Zap, TrendingUp } from 'lucide-react';
+import { Sparkles, ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const XCheese = () => {
   // Mock wallet state - replace with actual wallet integration
@@ -22,35 +22,30 @@ const XCheese = () => {
   const handleStake = async (amount: number) => {
     setIsStaking(true);
     console.log('Stake:', amount, 'CHEESE');
-    // TODO: Implement with WharfKit or similar
     setTimeout(() => setIsStaking(false), 2000);
   };
 
   const handleRequestUnstake = async (amount: number) => {
     setIsUnstaking(true);
     console.log('Request unstake:', amount, 'xCHEESE');
-    // TODO: Implement with WharfKit or similar
     setTimeout(() => setIsUnstaking(false), 2000);
   };
 
   const handleClaimUnstake = async (unstakeId: number) => {
     setIsClaimingUnstakeId(unstakeId);
     console.log('Claim unstake:', unstakeId);
-    // TODO: Implement with WharfKit or similar
     setTimeout(() => setIsClaimingUnstakeId(null), 2000);
   };
 
   const handleClaimYield = async () => {
     setIsClaimingYield(true);
     console.log('Claim yield');
-    // TODO: Implement with WharfKit or similar
     setTimeout(() => setIsClaimingYield(false), 2000);
   };
 
   const handleProcessEmergency = async () => {
     setIsProcessingEmergency(true);
     console.log('Process emergency');
-    // TODO: Implement with WharfKit or similar
     setTimeout(() => setIsProcessingEmergency(false), 2000);
   };
 
@@ -59,64 +54,56 @@ const XCheese = () => {
       <Header />
       
       {/* Hero Section */}
-      <section className="relative pt-32 pb-16 bg-gradient-hero overflow-hidden">
-        {/* Decorative cheese holes */}
-        <div className="absolute inset-0 pointer-events-none">
-          <CheeseHole size="xl" className="absolute top-20 left-[5%] animate-float" delay={0} />
-          <CheeseHole size="lg" className="absolute top-40 right-[10%] animate-float" delay={0.5} />
-          <CheeseHole size="md" className="absolute bottom-20 left-[15%] animate-float" delay={1} />
-        </div>
+      <section className="relative pt-24 pb-8 overflow-hidden">
+        {/* Background effects */}
+        <div className="absolute inset-0 bg-gradient-hero" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-glow opacity-50" />
         
-        {/* Glowing orb */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/15 rounded-full blur-3xl" />
+        {/* Grid pattern */}
+        <div 
+          className="absolute inset-0 opacity-[0.02]"
+          style={{
+            backgroundImage: `linear-gradient(hsl(var(--primary)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--primary)) 1px, transparent 1px)`,
+            backgroundSize: '50px 50px'
+          }}
+        />
         
         <div className="container mx-auto px-6 relative z-10">
-          <div className="max-w-3xl mx-auto text-center">
+          {/* Back link */}
+          <Link 
+            to="/" 
+            className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-8"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="text-sm">Back to Home</span>
+          </Link>
+          
+          <div className="max-w-2xl">
             {/* Badge */}
-            <div className="inline-flex items-center gap-2 bg-secondary px-4 py-2 rounded-full mb-6 animate-slide-up">
-              <Sparkles className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-foreground">
+            <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-full mb-4 animate-slide-up">
+              <Sparkles className="w-3 h-3 text-primary" />
+              <span className="text-xs font-medium text-primary">
                 Liquid Staking
               </span>
             </div>
             
             {/* Title */}
-            <h1 className="font-display text-5xl md:text-7xl font-bold mb-4 animate-slide-up" style={{ animationDelay: "0.1s" }}>
-              <span className="text-gradient-cheese">xCHEESE</span>
+            <h1 className="font-display text-4xl md:text-5xl font-bold mb-3 animate-slide-up" style={{ animationDelay: "0.1s" }}>
+              <span className="text-gradient-cheese">xCHEESE</span> Vault
             </h1>
             
             {/* Subtitle */}
-            <p className="text-xl text-muted-foreground mb-8 animate-slide-up" style={{ animationDelay: "0.2s" }}>
-              Yield-bearing wrapped CHEESE. Stake once, earn forever.
-              <br />
-              Triple yield automation - all rewards compound automatically.
+            <p className="text-muted-foreground animate-slide-up" style={{ animationDelay: "0.2s" }}>
+              Stake CHEESE, receive xCHEESE. Your tokens automatically earn yield from 
+              three sources with zero effort.
             </p>
-            
-            {/* Feature pills */}
-            <div className="flex flex-wrap justify-center gap-3 animate-slide-up" style={{ animationDelay: "0.3s" }}>
-              <div className="flex items-center gap-2 bg-card px-4 py-2 rounded-full border border-border">
-                <TrendingUp className="h-4 w-4 text-primary" />
-                <span className="text-sm">Auto-Compound</span>
-              </div>
-              <div className="flex items-center gap-2 bg-card px-4 py-2 rounded-full border border-border">
-                <Zap className="h-4 w-4 text-primary" />
-                <span className="text-sm">Triple Yield Sources</span>
-              </div>
-              <div className="flex items-center gap-2 bg-card px-4 py-2 rounded-full border border-border">
-                <Shield className="h-4 w-4 text-primary" />
-                <span className="text-sm">Permissionless</span>
-              </div>
-            </div>
           </div>
         </div>
-        
-        {/* Bottom fade */}
-        <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background to-transparent" />
       </section>
       
       {/* Main Content */}
-      <section className="py-12">
-        <div className="container mx-auto px-6 space-y-8">
+      <section className="py-8 relative">
+        <div className="container mx-auto px-6 space-y-6">
           {/* Emergency Status Banner */}
           <EmergencyStatus 
             onProcessEmergency={handleProcessEmergency}
@@ -141,41 +128,43 @@ const XCheese = () => {
             />
           </div>
           
-          {/* How It Works */}
+          {/* Info Cards */}
           <div className="max-w-4xl mx-auto mt-16">
-            <h2 className="font-display text-3xl font-bold text-center mb-8">
-              How <span className="text-gradient-cheese">xCHEESE</span> Works
-            </h2>
-            
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="bg-card p-6 rounded-xl border border-border">
-                <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center mb-4">
-                  <span className="text-2xl font-bold text-primary">1</span>
-                </div>
-                <h3 className="font-semibold text-lg mb-2">Stake CHEESE</h3>
-                <p className="text-sm text-muted-foreground">
-                  Deposit CHEESE and receive xCHEESE tokens. 70% goes to the faucet for yield, 30% stays liquid.
-                </p>
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="bg-gradient-card p-6 rounded-2xl border border-border/50">
+                <h3 className="font-display text-lg font-semibold mb-3">Yield Sources</h3>
+                <ul className="space-y-3 text-sm text-muted-foreground">
+                  <li className="flex items-start gap-3">
+                    <span className="text-primary font-mono">01</span>
+                    <span>CHEESE from cheesefaucet (daily faucet rewards)</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="text-primary font-mono">02</span>
+                    <span>WAX from vote rewards (staked WAX voting for a proxy)</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="text-primary font-mono">03</span>
+                    <span>WAX → CHEESE conversion via Alcor V2 AMM</span>
+                  </li>
+                </ul>
               </div>
               
-              <div className="bg-card p-6 rounded-xl border border-border">
-                <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center mb-4">
-                  <span className="text-2xl font-bold text-primary">2</span>
-                </div>
-                <h3 className="font-semibold text-lg mb-2">Triple Yield</h3>
-                <p className="text-sm text-muted-foreground">
-                  Faucet rewards + WAX vote rewards + WAX→CHEESE swaps. All claimed publicly and auto-compounded.
-                </p>
-              </div>
-              
-              <div className="bg-card p-6 rounded-xl border border-border">
-                <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center mb-4">
-                  <span className="text-2xl font-bold text-primary">3</span>
-                </div>
-                <h3 className="font-semibold text-lg mb-2">Growing Value</h3>
-                <p className="text-sm text-muted-foreground">
-                  Your xCHEESE stays the same, but represents more CHEESE over time as yield compounds.
-                </p>
+              <div className="bg-gradient-card p-6 rounded-2xl border border-border/50">
+                <h3 className="font-display text-lg font-semibold mb-3">Key Features</h3>
+                <ul className="space-y-3 text-sm text-muted-foreground">
+                  <li className="flex items-start gap-3">
+                    <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
+                    <span>70/30 split: 70% earns faucet yield, 30% stays liquid</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
+                    <span>Public claimyield action - anyone can trigger for all holders</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
+                    <span>72-hour unstake cooldown with emergency processing</span>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
