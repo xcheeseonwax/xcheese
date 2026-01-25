@@ -24,6 +24,9 @@ namespace xcheese {
     static constexpr uint8_t FAUCET_PERCENT = 70;
     static constexpr uint8_t LIQUID_PERCENT = 30;
     
+    // Instant unstake penalty (25%)
+    static constexpr uint8_t INSTANT_UNSTAKE_PENALTY_PERCENT = 25;
+    
     // Seconds per day for UTC day calculation
     static constexpr uint32_t SECONDS_PER_DAY = 86400;
     
@@ -141,6 +144,15 @@ namespace xcheese {
          */
         [[eosio::action]]
         void requestunstake(name user, asset xcheese_amount);
+
+        /**
+         * @brief Instant unstake of xCHEESE with 25% penalty
+         * @param user - Account requesting instant unstake
+         * @param xcheese_amount - Amount of xCHEESE to burn
+         * @note User receives 75% of CHEESE value, 25% penalty added to liquid reserve (benefits all holders)
+         */
+        [[eosio::action]]
+        void instantunstake(name user, asset xcheese_amount);
 
         /**
          * @brief Process emergency unstake from cheesecheese (PUBLIC)

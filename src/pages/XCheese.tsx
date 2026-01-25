@@ -14,6 +14,7 @@ const XCheese = () => {
   // Transaction states
   const [isStaking, setIsStaking] = useState(false);
   const [isUnstaking, setIsUnstaking] = useState(false);
+  const [isInstantUnstaking, setIsInstantUnstaking] = useState(false);
   const [isClaimingYield, setIsClaimingYield] = useState(false);
   const [isClaimingUnstakeId, setIsClaimingUnstakeId] = useState<number | null>(null);
   const [isProcessingEmergency, setIsProcessingEmergency] = useState(false);
@@ -29,6 +30,12 @@ const XCheese = () => {
     setIsUnstaking(true);
     console.log('Request unstake:', amount, 'xCHEESE');
     setTimeout(() => setIsUnstaking(false), 2000);
+  };
+
+  const handleInstantUnstake = async (amount: number) => {
+    setIsInstantUnstaking(true);
+    console.log('Instant unstake:', amount, 'xCHEESE (25% penalty)');
+    setTimeout(() => setIsInstantUnstaking(false), 2000);
   };
 
   const handleClaimUnstake = async (unstakeId: number) => {
@@ -119,10 +126,12 @@ const XCheese = () => {
               account={account}
               onStake={handleStake}
               onRequestUnstake={handleRequestUnstake}
+              onInstantUnstake={handleInstantUnstake}
               onClaimUnstake={handleClaimUnstake}
               onClaimYield={handleClaimYield}
               isStaking={isStaking}
               isUnstaking={isUnstaking}
+              isInstantUnstaking={isInstantUnstaking}
               isClaimingYield={isClaimingYield}
               isClaimingUnstakeId={isClaimingUnstakeId}
             />

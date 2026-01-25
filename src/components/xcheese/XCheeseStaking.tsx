@@ -4,7 +4,10 @@ import { useXCheeseBalance } from '@/hooks/useXCheeseBalance';
 import { 
   calculateXCheeseForCheese, 
   calculateCheeseForXCheese,
+  calculateInstantUnstakeReceive,
+  canInstantUnstake,
   formatCountdown,
+  XCHEESE_CONFIG,
 } from '@/lib/xcheese';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -18,17 +21,21 @@ import {
   AlertTriangle,
   Zap,
   TrendingUp,
-  Wallet
+  Wallet,
+  Bolt,
+  Check
 } from 'lucide-react';
 
 interface XCheeseStakingProps {
   account: string | null;
   onStake?: (amount: number) => void;
   onRequestUnstake?: (amount: number) => void;
+  onInstantUnstake?: (amount: number) => void;
   onClaimUnstake?: (unstakeId: number) => void;
   onClaimYield?: () => void;
   isStaking?: boolean;
   isUnstaking?: boolean;
+  isInstantUnstaking?: boolean;
   isClaimingYield?: boolean;
   isClaimingUnstakeId?: number | null;
 }
@@ -37,10 +44,12 @@ export function XCheeseStaking({
   account,
   onStake,
   onRequestUnstake,
+  onInstantUnstake,
   onClaimUnstake,
   onClaimYield,
   isStaking = false,
   isUnstaking = false,
+  isInstantUnstaking = false,
   isClaimingYield = false,
   isClaimingUnstakeId = null,
 }: XCheeseStakingProps) {
@@ -56,6 +65,10 @@ export function XCheeseStaking({
   
   const xcheesePreview = calculateXCheeseForCheese(stakeAmountNum, stats.config);
   const cheesePreview = calculateCheeseForXCheese(unstakeAmountNum, stats.config);
+  
+  // Instant unstake calculations
+  const instantUnstakeResult = calculateInstantUnstakeReceive(unstakeAmountNum, stats.config);
+  const canDoInstantUnstake = canInstantUnstake(unstakeAmountNum, stats.config) && unstakeAmountNum > 0;
 
   const handleStake = () => {
     if (stakeAmountNum > 0 && onStake) {
@@ -67,6 +80,13 @@ export function XCheeseStaking({
   const handleRequestUnstake = () => {
     if (unstakeAmountNum > 0 && onRequestUnstake) {
       onRequestUnstake(unstakeAmountNum);
+      setUnstakeAmount('');
+    }
+  };
+
+  const handleInstantUnstake = () => {
+    if (unstakeAmountNum > 0 && onInstantUnstake && canDoInstantUnstake) {
+      onInstantUnstake(unstakeAmountNum);
       setUnstakeAmount('');
     }
   };
@@ -266,7 +286,8 @@ export function XCheeseStaking({
                 </div>
               </div>
               
-              <div className="space-y-2">
+              <div className="space-y-3">
+                {/* Standard Unstake Preview */}
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Receive CHEESE</span>
                   <span className="text-muted-foreground font-mono text-xs">
@@ -283,39 +304,113 @@ export function XCheeseStaking({
                 </div>
               </div>
               
-              <div className="p-4 rounded-xl bg-destructive/5 border border-destructive/20">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-                  <div className="text-sm">
-                    <span className="text-foreground font-medium flex items-center gap-2">
-                      <Clock className="w-4 h-4" />
-                      72-Hour Cooldown
-                    </span>
-                    <p className="text-muted-foreground mt-0.5">
-                      Unstaking requires a 72-hour waiting period before you can claim your CHEESE.
-                    </p>
+              {/* Two unstake options */}
+              <div className="grid gap-4">
+                {/* Option 1: Instant Unstake (with penalty) */}
+                <div className={`p-4 rounded-xl border-2 transition-all ${
+                  canDoInstantUnstake 
+                    ? 'bg-success/5 border-success/30 hover:border-success/50' 
+                    : 'bg-muted/30 border-border/30 opacity-60'
+                }`}>
+                  <div className="flex items-start gap-3 mb-3">
+                    <div className={`p-2 rounded-lg ${canDoInstantUnstake ? 'bg-success/20' : 'bg-muted/50'}`}>
+                      <Bolt className={`h-5 w-5 ${canDoInstantUnstake ? 'text-success' : 'text-muted-foreground'}`} />
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold">Instant Unstake</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive font-medium">
+                          -{XCHEESE_CONFIG.instantUnstakePenaltyPercent}% fee
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Skip the 72h wait. Penalty benefits remaining holders.
+                      </p>
+                    </div>
                   </div>
+                  
+                  {unstakeAmountNum > 0 && (
+                    <div className="flex items-center justify-between text-sm mb-3 px-2">
+                      <span className="text-muted-foreground">You receive:</span>
+                      <div className="text-right">
+                        <span className="font-mono font-bold text-success">
+                          {instantUnstakeResult.receive.toLocaleString(undefined, { maximumFractionDigits: 4 })} CHEESE
+                        </span>
+                        <span className="text-xs text-muted-foreground ml-2">
+                          (−{instantUnstakeResult.penalty.toLocaleString(undefined, { maximumFractionDigits: 2 })})
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                  
+                  <Button
+                    variant="default"
+                    size="lg"
+                    className={`w-full ${canDoInstantUnstake ? 'bg-success hover:bg-success/90 text-success-foreground' : ''}`}
+                    onClick={handleInstantUnstake}
+                    disabled={isInstantUnstaking || !canDoInstantUnstake || unstakeAmountNum > balances.xcheeseBalance || !account}
+                  >
+                    {!account ? (
+                      <>
+                        <Wallet className="w-5 h-5 mr-2" />
+                        Connect Wallet
+                      </>
+                    ) : isInstantUnstaking ? (
+                      'Processing...'
+                    ) : !canDoInstantUnstake && unstakeAmountNum > 0 ? (
+                      'Insufficient Liquidity'
+                    ) : (
+                      <>
+                        <Bolt className="w-5 h-5 mr-2" />
+                        Instant Unstake
+                      </>
+                    )}
+                  </Button>
+                </div>
+                
+                {/* Option 2: Standard Unstake (72h wait) */}
+                <div className="p-4 rounded-xl bg-muted/30 border border-border/50">
+                  <div className="flex items-start gap-3 mb-3">
+                    <div className="p-2 rounded-lg bg-muted/50">
+                      <Clock className="h-5 w-5 text-muted-foreground" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold">Standard Unstake</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                          <Check className="w-3 h-3 inline mr-1" />
+                          No fee
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        72-hour cooldown. Receive full CHEESE value.
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="w-full border-border/50 hover:border-primary/50 hover:bg-primary/5"
+                    onClick={handleRequestUnstake}
+                    disabled={isUnstaking || unstakeAmountNum <= 0 || unstakeAmountNum > balances.xcheeseBalance || !account}
+                  >
+                    {!account ? (
+                      <>
+                        <Wallet className="w-5 h-5 mr-2" />
+                        Connect Wallet
+                      </>
+                    ) : isUnstaking ? (
+                      'Processing...'
+                    ) : (
+                      <>
+                        <Clock className="w-5 h-5 mr-2" />
+                        Request Unstake (72h)
+                      </>
+                    )}
+                  </Button>
                 </div>
               </div>
-              
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full border-border/50 hover:border-primary/50 hover:bg-primary/5"
-                onClick={handleRequestUnstake}
-                disabled={isUnstaking || unstakeAmountNum <= 0 || unstakeAmountNum > balances.xcheeseBalance || !account}
-              >
-                {!account ? (
-                  <>
-                    <Wallet className="w-5 h-5 mr-2" />
-                    Connect Wallet
-                  </>
-                ) : isUnstaking ? (
-                  'Processing...'
-                ) : (
-                  'Request Unstake'
-                )}
-              </Button>
             </TabsContent>
             
             {/* Pending Tab */}
