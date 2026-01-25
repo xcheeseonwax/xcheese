@@ -23,16 +23,17 @@ export function EmergencyStatus({
   const isReady = stats.emergencyTimeRemaining === 0;
 
   return (
-    <Card className="bg-destructive/10 border-destructive animate-pulse-glow">
-      <CardContent className="pt-6">
+    <Card className="bg-destructive/10 border-destructive/30 overflow-hidden relative">
+      <div className="absolute inset-0 bg-gradient-to-r from-destructive/5 to-transparent" />
+      <CardContent className="pt-6 relative">
         <div className="flex items-start gap-4">
-          <div className="p-3 rounded-full bg-destructive/20">
+          <div className="p-3 rounded-xl bg-destructive/20 border border-destructive/30 shrink-0">
             <AlertTriangle className="h-6 w-6 text-destructive" />
           </div>
           
           <div className="flex-1">
-            <h3 className="font-semibold text-lg text-destructive">
-              Emergency Liquidity Mode Active
+            <h3 className="font-display font-semibold text-lg text-destructive">
+              Emergency Liquidity Mode
             </h3>
             <p className="text-sm text-muted-foreground mt-1">
               High unstake demand triggered an emergency withdrawal from the faucet. 
@@ -57,13 +58,14 @@ export function EmergencyStatus({
                   </Button>
                 </>
               ) : (
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Clock className="h-5 w-5" />
-                  <span>
-                    Cooldown: <span className="font-mono font-bold text-foreground">
+                <div className="flex items-center gap-3 bg-muted/50 px-4 py-2 rounded-lg">
+                  <Clock className="h-5 w-5 text-muted-foreground" />
+                  <div>
+                    <div className="text-xs text-muted-foreground">Cooldown remaining</div>
+                    <div className="font-mono font-bold text-foreground">
                       {formatCountdown(stats.emergencyTimeRemaining)}
-                    </span>
-                  </span>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
