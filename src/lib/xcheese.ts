@@ -21,6 +21,7 @@ export const XCHEESE_CONFIG = {
   minFaucetStake: 50000000, // 5,000.0000 CHEESE
   faucetPercent: 70,
   liquidPercent: 30,
+  instantUnstakePenaltyPercent: 25, // 25% penalty for instant unstake
   
   // RPC endpoints
   rpcEndpoints: [
@@ -137,6 +138,30 @@ export function calculateCheeseForXCheese(
 ): number {
   const rate = calculateExchangeRate(config);
   return xcheeseAmount * rate.cheesePerXCheese;
+}
+
+export function calculateInstantUnstakeReceive(
+  xcheeseAmount: number,
+  config: XCheeseConfig | null
+): { receive: number; penalty: number; fullValue: number } {
+  const fullValue = calculateCheeseForXCheese(xcheeseAmount, config);
+  const penaltyPercent = XCHEESE_CONFIG.instantUnstakePenaltyPercent / 100;
+  const penalty = fullValue * penaltyPercent;
+  const receive = fullValue - penalty;
+  
+  return { receive, penalty, fullValue };
+}
+
+export function canInstantUnstake(
+  xcheeseAmount: number,
+  config: XCheeseConfig | null
+): boolean {
+  if (!config) return false;
+  
+  const fullValue = calculateCheeseForXCheese(xcheeseAmount, config);
+  const liquidReserve = assetToNumber(config.liquid_reserve);
+  
+  return liquidReserve >= fullValue;
 }
 
 // ============================================
@@ -349,6 +374,21 @@ export function buildRequestUnstakeAction(
   return {
     account: XCHEESE_CONFIG.contractAccount,
     name: 'requestunstake',
+    authorization: [{ actor: user, permission: 'active' }],
+    data: {
+      user,
+      xcheese_amount: formatAsset(xcheeseAmount, 'XCHEESE', 4),
+    },
+  };
+}
+
+export function buildInstantUnstakeAction(
+  user: string,
+  xcheeseAmount: number
+): WaxAction {
+  return {
+    account: XCHEESE_CONFIG.contractAccount,
+    name: 'instantunstake',
     authorization: [{ actor: user, permission: 'active' }],
     data: {
       user,

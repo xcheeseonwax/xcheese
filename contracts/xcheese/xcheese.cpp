@@ -144,6 +144,55 @@ namespace xcheese {
         config.set(cfg, get_self());
     }
 
+    void xcheese_contract::instantunstake(name user, asset xcheese_amount) {
+        require_auth(user);
+        
+        check(xcheese_amount.symbol == XCHEESE_SYMBOL, "Invalid token symbol");
+        check(xcheese_amount.amount > 0, "Amount must be positive");
+        
+        config_table config(get_self(), get_self().value);
+        check(config.exists(), "Contract not initialized");
+        auto cfg = config.get();
+        
+        // Calculate full CHEESE value at current ratio
+        asset full_cheese_value = calculate_cheese_for_xcheese(xcheese_amount, cfg);
+        check(full_cheese_value.amount > 0, "Amount too small to unstake");
+        
+        // Check if liquid reserve can cover the full value
+        check(cfg.liquid_reserve >= full_cheese_value, 
+              "Insufficient liquid reserve for instant unstake - use requestunstake instead");
+        
+        // Calculate 25% penalty
+        int64_t penalty_amount = (full_cheese_value.amount * INSTANT_UNSTAKE_PENALTY_PERCENT) / 100;
+        int64_t user_receives = full_cheese_value.amount - penalty_amount;
+        
+        asset penalty = asset(penalty_amount, CHEESE_SYMBOL);
+        asset user_payout = asset(user_receives, CHEESE_SYMBOL);
+        
+        // Burn user's xCHEESE
+        burn_xcheese(user, xcheese_amount);
+        
+        // Update state:
+        // - Reduce xcheese_supply by burned amount
+        // - Reduce cheese_backing ONLY by user_payout (penalty stays in backing)
+        // - Reduce liquid_reserve by user_payout only (penalty stays in liquid reserve)
+        // - Net effect: penalty increases backing ratio for remaining holders
+        cfg.xcheese_supply -= xcheese_amount;
+        cfg.cheese_backing -= user_payout;  // Penalty remains, increasing backing ratio
+        cfg.liquid_reserve -= user_payout;  // Penalty stays in reserve
+        
+        config.set(cfg, get_self());
+        
+        // Transfer CHEESE to user (minus 25% penalty)
+        action(
+            permission_level{get_self(), "active"_n},
+            CHEESE_CONTRACT,
+            "transfer"_n,
+            std::make_tuple(get_self(), user, user_payout, 
+                          string("xCHEESE instant unstake (25% penalty applied)"))
+        ).send();
+    }
+
     void xcheese_contract::processemerg() {
         // PUBLIC - anyone can call
         
