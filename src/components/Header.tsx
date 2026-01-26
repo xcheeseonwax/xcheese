@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom";
+import { WalletButton } from "./WalletButton";
 
 export const Header = () => {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
-      <div className="container mx-auto px-6 h-16 flex items-center justify-center">
+      <div className="container mx-auto px-6 h-16 flex items-center justify-between">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-3 group">
           <div className="relative">
@@ -19,6 +20,9 @@ export const Header = () => {
             </span>
           </div>
         </Link>
+        
+        {/* Wallet Button */}
+        <WalletButton />
       </div>
     </header>
   );

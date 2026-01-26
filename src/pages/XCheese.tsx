@@ -4,11 +4,12 @@ import { Footer } from '@/components/Footer';
 import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
 import { EmergencyStatus } from '@/components/xcheese/EmergencyStatus';
+import { useWallet } from '@/contexts/WalletContext';
 import { Sparkles } from 'lucide-react';
 
 const XCheese = () => {
-  // Mock wallet state - replace with actual wallet integration
-  const [account] = useState<string | null>(null);
+  // Wallet integration
+  const { account } = useWallet();
   
   // Transaction states
   const [isStaking, setIsStaking] = useState(false);
