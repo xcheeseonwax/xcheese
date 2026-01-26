@@ -4,8 +4,7 @@ import { Footer } from '@/components/Footer';
 import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
 import { EmergencyStatus } from '@/components/xcheese/EmergencyStatus';
-import { Sparkles, ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
 
 const XCheese = () => {
   // Mock wallet state - replace with actual wallet integration
@@ -76,15 +75,6 @@ const XCheese = () => {
         />
         
         <div className="container mx-auto px-6 relative z-10">
-          {/* Back link */}
-          <Link 
-            to="/" 
-            className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-8"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">Back to Home</span>
-          </Link>
-          
           <div className="max-w-2xl">
             {/* Badge */}
             <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-full mb-4 animate-slide-up">
