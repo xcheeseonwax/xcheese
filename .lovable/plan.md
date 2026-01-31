@@ -1,88 +1,89 @@
 
 
-## Add 1% Deposit Fee to Increase Backing
+## Update Frontend to Reflect 1% Deposit Fee
 
-### Overview
+### Problem
 
-Add a 1% fee on all CHEESE deposits that goes directly to backing, benefiting existing xCHEESE holders by immediately increasing the exchange rate.
+The frontend currently shows users will receive 100 xCHEESE for 100 CHEESE, but with the 1% deposit fee implemented in the smart contract, they should actually receive ~99 xCHEESE.
 
-### How It Works
+### Root Cause
 
-| Step | Current Behavior | New Behavior |
-|------|------------------|--------------|
-| User deposits 1000 CHEESE | All 1000 used for xCHEESE calculation | 990 CHEESE used for xCHEESE calculation |
-| Fee | None | 10 CHEESE (1%) added to backing |
-| Backing increase | +1000 CHEESE | +1000 CHEESE (includes fee) |
-| xCHEESE minted | Based on 1000 CHEESE value | Based on 990 CHEESE value |
+The `calculateXCheeseForCheese` function in `src/lib/xcheese.ts` doesn't account for the deposit fee:
 
-**Result**: Existing holders see an immediate boost to their xCHEESE value since the fee increases backing without minting corresponding xCHEESE.
+```typescript
+// Current (incorrect)
+export function calculateXCheeseForCheese(
+  cheeseAmount: number,
+  config: XCheeseConfig | null
+): number {
+  const rate = calculateExchangeRate(config);
+  return cheeseAmount * rate.xcheesePerCheese;  // No fee deduction
+}
+```
+
+### Solution
+
+Update the calculation to deduct the 1% fee before applying the exchange rate, matching the smart contract logic.
 
 ### Summary of Changes
 
 | File | Change |
 |------|--------|
-| `contracts/xcheese/xcheese.hpp` | Add `DEPOSIT_FEE_PERCENT` constant (1%) |
-| `contracts/xcheese/xcheese.cpp` | Calculate xCHEESE based on 99% of deposit, add full amount to backing |
+| `src/lib/xcheese.ts` | Add `depositFeePercent` to config, update `calculateXCheeseForCheese` to deduct fee |
+| `src/components/xcheese/XCheeseStaking.tsx` | Add fee info text below the preview |
 
 ---
 
 ### Technical Details
 
-#### 1. Add constant in `xcheese.hpp`
+#### 1. Add deposit fee constant to config
 
-```cpp
-static constexpr uint8_t DEPOSIT_FEE_PERCENT = 1;  // 1% deposit fee
+```typescript
+// In XCHEESE_CONFIG
+depositFeePercent: 1, // 1% deposit fee goes to backing
 ```
 
-#### 2. Update staking logic in `xcheese.cpp`
+#### 2. Update calculateXCheeseForCheese function
 
-```cpp
-if (memo == "stake") {
-    // Calculate 1% deposit fee
-    int64_t fee_amount = (quantity.amount * DEPOSIT_FEE_PERCENT) / 100;
-    int64_t user_amount = quantity.amount - fee_amount;
-    
-    asset user_deposit = asset(user_amount, CHEESE_SYMBOL);
-    
-    // Calculate xCHEESE based on user's portion (99%)
-    // Fee stays in backing, boosting ratio for existing holders
-    asset xcheese_to_mint = calculate_xcheese_for_cheese(user_deposit, cfg);
-    check(xcheese_to_mint.amount > 0, "Amount too small to stake");
-    
-    // Split user's portion: 70% to faucet, 30% to liquid reserve
-    int64_t to_faucet = (user_amount * FAUCET_PERCENT) / 100;
-    int64_t to_reserve = user_amount - to_faucet;
-    
-    // Fee goes entirely to liquid reserve (immediately available)
-    to_reserve += fee_amount;
-    
-    asset faucet_amount = asset(to_faucet, CHEESE_SYMBOL);
-    asset reserve_amount = asset(to_reserve, CHEESE_SYMBOL);
-    
-    // Full deposit (including fee) goes to backing
-    cfg.cheese_backing += quantity;
-    cfg.liquid_reserve += reserve_amount;
-    cfg.staked_to_faucet += faucet_amount;
-    cfg.xcheese_supply += xcheese_to_mint;
-    
-    // ... rest unchanged
+```typescript
+export function calculateXCheeseForCheese(
+  cheeseAmount: number,
+  config: XCheeseConfig | null
+): number {
+  const rate = calculateExchangeRate(config);
+  
+  // Apply 1% deposit fee (fee stays in backing, user gets xCHEESE for 99%)
+  const feePercent = XCHEESE_CONFIG.depositFeePercent / 100;
+  const amountAfterFee = cheeseAmount * (1 - feePercent);
+  
+  return amountAfterFee * rate.xcheesePerCheese;
 }
+```
+
+#### 3. Update staking UI to show fee info
+
+Add a small info line in the stake tab showing the fee breakdown:
+
+```tsx
+{stakeAmountNum > 0 && (
+  <p className="text-xs text-muted-foreground text-center">
+    1% fee ({(stakeAmountNum * 0.01).toFixed(4)} CHEESE) goes to backing
+  </p>
+)}
 ```
 
 ---
 
 ### Example Calculation
 
-**Scenario**: Pool has 10,000 CHEESE backing and 10,000 xCHEESE supply (1:1 ratio). User deposits 1,000 CHEESE.
+**Input**: User stakes 100 CHEESE at 1:1 ratio
 
-| Metric | Before | After Deposit |
-|--------|--------|---------------|
-| Deposit | - | 1,000 CHEESE |
-| Fee (1%) | - | 10 CHEESE |
-| xCHEESE minted | - | 990 xCHEESE |
-| Total backing | 10,000 | 11,000 CHEESE |
-| Total xCHEESE | 10,000 | 10,990 xCHEESE |
-| Exchange rate | 1.0000 | 1.0009 |
+| Step | Value |
+|------|-------|
+| Deposit | 100 CHEESE |
+| Fee (1%) | 1 CHEESE |
+| Amount for xCHEESE | 99 CHEESE |
+| xCHEESE received | 99 xCHEESE |
 
-The fee creates an immediate ~0.09% gain for all existing holders.
+The UI will now correctly show "99 xCHEESE" instead of "100 xCHEESE".
 
