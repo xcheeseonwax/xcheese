@@ -6,8 +6,8 @@
 // ============================================
 
 export const XCHEESE_CONFIG = {
-  // Contract account (update after deployment)
-  contractAccount: 'xcheesewaxxx', // placeholder - update after deployment
+  // Contract account
+  contractAccount: 'xcheeseliqstk',
   
   // Token contracts
   cheeseContract: 'cheeseburger',
@@ -419,4 +419,71 @@ export function getEstimatedAPY(): number {
   // Estimate based on WAX vote rewards and external CHEESE donations
   // This is a placeholder - real APY should be calculated from historical data
   return 12.0;
+}
+
+// ============================================
+// VOTE REWARD CLAIMABILITY
+// ============================================
+
+export interface VoterInfo {
+  owner: string;
+  proxy: string;
+  producers: string[];
+  staked: number;
+  last_stake: number; // Unix timestamp (seconds)
+  last_vote_weight: string;
+  proxied_vote_weight: string;
+  is_proxy: number;
+  flags1: number;
+  reserved2: number;
+  reserved3: string;
+}
+
+export async function fetchVoterInfo(
+  account: string,
+  rpcUrl: string = XCHEESE_CONFIG.rpcEndpoints[0]
+): Promise<VoterInfo | null> {
+  try {
+    const response = await fetch(`${rpcUrl}/v1/chain/get_table_rows`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: 'eosio',
+        scope: 'eosio',
+        table: 'voters',
+        lower_bound: account,
+        upper_bound: account,
+        limit: 1,
+        json: true,
+      }),
+    });
+    
+    const data = await response.json();
+    
+    if (data.rows && data.rows.length > 0 && data.rows[0].owner === account) {
+      return data.rows[0] as VoterInfo;
+    }
+    return null;
+  } catch (error) {
+    console.error('Failed to fetch voter info:', error);
+    return null;
+  }
+}
+
+export function canClaimVoteRewards(voterInfo: VoterInfo | null): boolean {
+  if (!voterInfo) return false;
+  
+  const now = Math.floor(Date.now() / 1000);
+  const cooldownEnd = voterInfo.last_stake + 86400; // 24 hours in seconds
+  
+  return now >= cooldownEnd;
+}
+
+export function getSecondsUntilVoteRewardsClaimable(voterInfo: VoterInfo | null): number {
+  if (!voterInfo) return 0;
+  
+  const now = Math.floor(Date.now() / 1000);
+  const cooldownEnd = voterInfo.last_stake + 86400;
+  
+  return Math.max(0, cooldownEnd - now);
 }

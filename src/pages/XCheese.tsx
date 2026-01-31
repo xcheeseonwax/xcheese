@@ -5,13 +5,18 @@ import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
 import { EmergencyStatus } from '@/components/xcheese/EmergencyStatus';
 import { useWallet } from '@/contexts/WalletContext';
+import { useVoteRewardStatus } from '@/hooks/useVoteRewardStatus';
+import { formatCountdown } from '@/lib/xcheese';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Sparkles, Zap } from 'lucide-react';
+import { Sparkles, TrendingUp, Clock } from 'lucide-react';
 
 const XCheese = () => {
   // Wallet integration
   const { account } = useWallet();
+  
+  // Vote reward status for "Increase Backing" button
+  const voteRewardStatus = useVoteRewardStatus();
   
   // Transaction states
   const [isStaking, setIsStaking] = useState(false);
@@ -46,10 +51,13 @@ const XCheese = () => {
     setTimeout(() => setIsClaimingUnstakeId(null), 2000);
   };
 
-  const handleClaimYield = async () => {
+  const handleIncreaseBacking = async () => {
     setIsClaimingYield(true);
-    console.log('Claim yield - WAX vote rewards → buy CHEESE → add to backing');
-    setTimeout(() => setIsClaimingYield(false), 2000);
+    console.log('Increase backing - WAX vote rewards → buy CHEESE → add to backing');
+    setTimeout(() => {
+      setIsClaimingYield(false);
+      voteRewardStatus.refetch();
+    }, 2000);
   };
 
   const handleProcessEmergency = async () => {
@@ -112,21 +120,26 @@ const XCheese = () => {
           {/* Stats */}
           <XCheeseStats />
           
-          {/* Claim Yield Button */}
+          {/* Increase Backing Button */}
           <Card className="max-w-2xl mx-auto bg-gradient-card border-primary/20 hover:border-primary/40 transition-all overflow-hidden relative">
             <div className="absolute inset-0 bg-gradient-glow opacity-30" />
             <CardContent className="pt-6 relative">
               <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="p-3 rounded-xl bg-primary/20 border border-primary/30 shadow-glow-sm">
-                    <Zap className="h-6 w-6 text-primary" />
+                    <TrendingUp className="h-6 w-6 text-primary" />
                   </div>
                   <div>
                     <h3 className="font-display font-semibold text-lg">
-                      Claim Yield for Everyone
+                      Increase Backing for Everyone
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      Claims WAX rewards → Buys CHEESE on Alcor → Adds to backing
+                      {voteRewardStatus.isLoading 
+                        ? "Loading vote reward status..."
+                        : voteRewardStatus.canClaim 
+                          ? "Claims WAX vote rewards → Buys CHEESE on Alcor → Adds to backing"
+                          : `Vote rewards claimable in ${formatCountdown(voteRewardStatus.secondsUntilClaimable)}`
+                      }
                     </p>
                   </div>
                 </div>
@@ -134,16 +147,21 @@ const XCheese = () => {
                 <Button
                   variant="hero"
                   size="lg"
-                  onClick={handleClaimYield}
-                  disabled={isClaimingYield}
-                  className="min-w-[160px]"
+                  onClick={handleIncreaseBacking}
+                  disabled={isClaimingYield || !voteRewardStatus.canClaim || voteRewardStatus.isLoading}
+                  className="min-w-[180px]"
                 >
                   {isClaimingYield ? (
-                    'Claiming...'
+                    'Processing...'
+                  ) : voteRewardStatus.canClaim ? (
+                    <>
+                      <TrendingUp className="h-5 w-5 mr-2" />
+                      Increase Backing
+                    </>
                   ) : (
                     <>
-                      <Sparkles className="h-5 w-5 mr-2" />
-                      Claim Now
+                      <Clock className="h-5 w-5 mr-2" />
+                      {formatCountdown(voteRewardStatus.secondsUntilClaimable)}
                     </>
                   )}
                 </Button>
@@ -177,7 +195,7 @@ const XCheese = () => {
                 </li>
                 <li className="flex items-start gap-3">
                   <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
-                  <span>Public claimyield action - anyone can trigger for all holders</span>
+                  <span>Public increase backing action - anyone can trigger after 24h cooldown</span>
                 </li>
                 <li className="flex items-start gap-3">
                   <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
