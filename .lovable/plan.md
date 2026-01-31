@@ -1,170 +1,88 @@
 
 
-## Separate xCHEESE Token Contract from Staking Contract
+## Add 1% Deposit Fee to Increase Backing
 
 ### Overview
 
-Refactor the architecture to use two separate contracts:
-1. **`xcheestoken`** - Standard eosio.token for xCHEESE (tradeable on DEXs)
-2. **`xcheeseliqst`** - Liquid staking protocol (issues/retires via token contract)
+Add a 1% fee on all CHEESE deposits that goes directly to backing, benefiting existing xCHEESE holders by immediately increasing the exchange rate.
 
-This makes xCHEESE fully transferable and tradeable on Alcor and other WAX DEXs.
+### How It Works
 
-### Architecture Comparison
+| Step | Current Behavior | New Behavior |
+|------|------------------|--------------|
+| User deposits 1000 CHEESE | All 1000 used for xCHEESE calculation | 990 CHEESE used for xCHEESE calculation |
+| Fee | None | 10 CHEESE (1%) added to backing |
+| Backing increase | +1000 CHEESE | +1000 CHEESE (includes fee) |
+| xCHEESE minted | Based on 1000 CHEESE value | Based on 990 CHEESE value |
 
-| Aspect | Current (Single Contract) | New (Separated) |
-|--------|---------------------------|-----------------|
-| xCHEESE transfers | Not possible | Full eosio.token support |
-| DEX trading | Not possible | Tradeable on Alcor |
-| Contract complexity | All-in-one | Clear separation of concerns |
-| Token issuance | Internal functions | Inline actions to token contract |
-
-### New File Structure
-
-```text
-contracts/
-├── xcheestoken/          # NEW - Token contract
-│   ├── xcheestoken.hpp
-│   ├── xcheestoken.cpp
-│   └── Makefile
-└── xcheese/              # MODIFIED - Staking only
-    ├── xcheese.hpp
-    ├── xcheese.cpp
-    └── Makefile
-```
+**Result**: Existing holders see an immediate boost to their xCHEESE value since the fee increases backing without minting corresponding xCHEESE.
 
 ### Summary of Changes
 
-| File | Action | Description |
-|------|--------|-------------|
-| `contracts/xcheestoken/xcheestoken.hpp` | Create | Standard eosio.token header for xCHEESE |
-| `contracts/xcheestoken/xcheestoken.cpp` | Create | Token implementation with create, issue, retire, transfer |
-| `contracts/xcheestoken/Makefile` | Create | Build configuration for token contract |
-| `contracts/xcheese/xcheese.hpp` | Modify | Remove internal token tables, add token contract reference |
-| `contracts/xcheese/xcheese.cpp` | Modify | Replace mint/burn with inline actions to token contract |
-| `src/lib/xcheese.ts` | Modify | Add token contract account, update balance fetcher |
+| File | Change |
+|------|--------|
+| `contracts/xcheese/xcheese.hpp` | Add `DEPOSIT_FEE_PERCENT` constant (1%) |
+| `contracts/xcheese/xcheese.cpp` | Calculate xCHEESE based on 99% of deposit, add full amount to backing |
 
 ---
 
 ### Technical Details
 
-#### 1. New Token Contract (`xcheestoken`)
-
-Standard eosio.token implementation with:
+#### 1. Add constant in `xcheese.hpp`
 
 ```cpp
-// xcheestoken.hpp
-class [[eosio::contract("xcheestoken")]] xcheestoken : public contract {
-public:
-    // Standard token actions
-    [[eosio::action]] void create(name issuer, asset maximum_supply);
-    [[eosio::action]] void issue(name to, asset quantity, string memo);
-    [[eosio::action]] void retire(asset quantity, string memo);
-    [[eosio::action]] void transfer(name from, name to, asset quantity, string memo);
-    [[eosio::action]] void open(name owner, symbol symbol, name ram_payer);
-    [[eosio::action]] void close(name owner, symbol symbol);
+static constexpr uint8_t DEPOSIT_FEE_PERCENT = 1;  // 1% deposit fee
+```
+
+#### 2. Update staking logic in `xcheese.cpp`
+
+```cpp
+if (memo == "stake") {
+    // Calculate 1% deposit fee
+    int64_t fee_amount = (quantity.amount * DEPOSIT_FEE_PERCENT) / 100;
+    int64_t user_amount = quantity.amount - fee_amount;
     
-    // Standard tables: accounts, stat
-};
-```
-
-**Deployment**: Deploy to `xcheestoken` account with `xcheeseliqst` as the issuer.
-
-#### 2. Modified Staking Contract (`xcheeseliqst`)
-
-Remove embedded token logic and use inline actions:
-
-```cpp
-// In xcheese.hpp - Add token contract constant
-static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheestoken"_n;
-
-// Remove these internal tables/functions:
-// - accounts_table (now in token contract)
-// - stats_table (now in token contract)
-// - mint_xcheese(), burn_xcheese()
-// - add_balance(), sub_balance()
-```
-
-```cpp
-// In xcheese.cpp - Replace mint with issue action
-void xcheese_contract::issue_xcheese(name to, asset amount) {
-    action(
-        permission_level{get_self(), "active"_n},
-        XCHEESE_TOKEN_CONTRACT,
-        "issue"_n,
-        std::make_tuple(to, amount, string("xCHEESE staking reward"))
-    ).send();
-}
-
-// Replace burn with retire action (requires transfer first)
-void xcheese_contract::retire_xcheese(name from, asset amount) {
-    // Token contract retire action burns from issuer's balance
-    action(
-        permission_level{get_self(), "active"_n},
-        XCHEESE_TOKEN_CONTRACT,
-        "retire"_n,
-        std::make_tuple(amount, string("xCHEESE unstake burn"))
-    ).send();
-}
-```
-
-**Unstaking Flow Change**: Users must now transfer xCHEESE to the staking contract before it can be retired:
-
-```cpp
-// Handle incoming xCHEESE for unstaking
-[[eosio::on_notify("xcheestoken::transfer")]]
-void on_xcheese_transfer(name from, name to, asset quantity, string memo);
-```
-
-#### 3. Frontend Updates (`src/lib/xcheese.ts`)
-
-```typescript
-export const XCHEESE_CONFIG = {
-  contractAccount: 'xcheeseliqst',      // Staking contract
-  tokenContract: 'xcheestoken',          // NEW - Token contract
-  cheeseContract: 'cheeseburger',
-  // ... rest unchanged
-};
-
-// Update fetchXCheeseBalance to query token contract
-export async function fetchXCheeseBalance(account: string): Promise<number> {
-  // Query from xcheestoken instead of xcheeseliqst
-  const response = await fetchWithTimeout(
-    `${rpcUrl}/v1/chain/get_table_rows`,
-    {
-      code: XCHEESE_CONFIG.tokenContract,  // Changed
-      scope: account,
-      table: 'accounts',
-      // ...
-    }
-  );
+    asset user_deposit = asset(user_amount, CHEESE_SYMBOL);
+    
+    // Calculate xCHEESE based on user's portion (99%)
+    // Fee stays in backing, boosting ratio for existing holders
+    asset xcheese_to_mint = calculate_xcheese_for_cheese(user_deposit, cfg);
+    check(xcheese_to_mint.amount > 0, "Amount too small to stake");
+    
+    // Split user's portion: 70% to faucet, 30% to liquid reserve
+    int64_t to_faucet = (user_amount * FAUCET_PERCENT) / 100;
+    int64_t to_reserve = user_amount - to_faucet;
+    
+    // Fee goes entirely to liquid reserve (immediately available)
+    to_reserve += fee_amount;
+    
+    asset faucet_amount = asset(to_faucet, CHEESE_SYMBOL);
+    asset reserve_amount = asset(to_reserve, CHEESE_SYMBOL);
+    
+    // Full deposit (including fee) goes to backing
+    cfg.cheese_backing += quantity;
+    cfg.liquid_reserve += reserve_amount;
+    cfg.staked_to_faucet += faucet_amount;
+    cfg.xcheese_supply += xcheese_to_mint;
+    
+    // ... rest unchanged
 }
 ```
 
 ---
 
-### Deployment Sequence
+### Example Calculation
 
-1. Deploy `xcheestoken` to a new WAX account
-2. Call `xcheestoken::create` with `xcheeseliqst` as issuer
-3. Deploy updated `xcheeseliqst` contract
-4. Grant `eosio.code` permission for staking contract to issue/retire tokens
-5. Update frontend `tokenContract` config
+**Scenario**: Pool has 10,000 CHEESE backing and 10,000 xCHEESE supply (1:1 ratio). User deposits 1,000 CHEESE.
 
----
+| Metric | Before | After Deposit |
+|--------|--------|---------------|
+| Deposit | - | 1,000 CHEESE |
+| Fee (1%) | - | 10 CHEESE |
+| xCHEESE minted | - | 990 xCHEESE |
+| Total backing | 10,000 | 11,000 CHEESE |
+| Total xCHEESE | 10,000 | 10,990 xCHEESE |
+| Exchange rate | 1.0000 | 1.0009 |
 
-### User Flow Changes
-
-**Staking** (unchanged for user):
-- User sends CHEESE to `xcheeseliqst` with memo "stake"
-- Contract issues xCHEESE to user via token contract
-
-**Unstaking** (new step for user):
-- User transfers xCHEESE to `xcheeseliqst` with memo "unstake" 
-- Contract retires xCHEESE and starts 72h cooldown
-- User claims CHEESE after cooldown
-
-**Trading** (new capability):
-- Users can now transfer xCHEESE to any account
-- xCHEESE can be listed and traded on Alcor DEX
+The fee creates an immediate ~0.09% gain for all existing holders.
 
