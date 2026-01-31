@@ -38,6 +38,9 @@ namespace xcheese {
     static constexpr name ALCOR_CONTRACT = "alcorammswap"_n;
     static constexpr name WAX_CONTRACT = "eosio.token"_n;
     static constexpr name SYSTEM_CONTRACT = "eosio"_n;
+    
+    // xCHEESE token contract (separate standard eosio.token)
+    static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheestoken"_n;
 
     // ============================================
     // TABLE STRUCTURES
@@ -50,7 +53,7 @@ namespace xcheese {
         // Total CHEESE backing all xCHEESE (reserve + staked)
         asset cheese_backing = asset(0, CHEESE_SYMBOL);
         
-        // Total xCHEESE tokens minted
+        // Total xCHEESE tokens minted (tracked here for ratio calculations)
         asset xcheese_supply = asset(0, XCHEESE_SYMBOL);
         
         // CHEESE available for immediate unstakes
@@ -91,29 +94,19 @@ namespace xcheese {
         indexed_by<"byavailable"_n, const_mem_fun<unstake_s, uint64_t, &unstake_s::by_available>>
     > unstakes_table;
 
+    // ============================================
+    // EXTERNAL TOKEN TABLE (for reading balances)
+    // ============================================
+    
     /**
-     * @brief xCHEESE token balance (scoped by user account)
+     * @brief Standard eosio.token accounts table structure
      */
-    struct [[eosio::table("accounts")]] account_s {
+    struct account_s {
         asset balance;
-        
         uint64_t primary_key() const { return balance.symbol.code().raw(); }
     };
     
-    typedef multi_index<"accounts"_n, account_s> accounts_table;
-
-    /**
-     * @brief Token stats (scoped by token symbol)
-     */
-    struct [[eosio::table("stat")]] stat_s {
-        asset supply;
-        asset max_supply;
-        name issuer;
-        
-        uint64_t primary_key() const { return supply.symbol.code().raw(); }
-    };
-    
-    typedef multi_index<"stat"_n, stat_s> stats_table;
+    typedef multi_index<"accounts"_n, account_s> ext_accounts_table;
 
     // ============================================
     // CONTRACT CLASS
@@ -131,21 +124,12 @@ namespace xcheese {
         void init(uint64_t alcor_pool_id);
 
         /**
-         * @brief Request unstake of xCHEESE (72h cooldown)
-         * @param user - Account requesting unstake
-         * @param xcheese_amount - Amount of xCHEESE to burn
+         * @brief Claim completed unstake
+         * @param user - Account claiming unstake
+         * @param unstake_id - ID of the unstake record
          */
         [[eosio::action]]
-        void requestunstake(name user, asset xcheese_amount);
-
-        /**
-         * @brief Instant unstake of xCHEESE with 25% penalty
-         * @param user - Account requesting instant unstake
-         * @param xcheese_amount - Amount of xCHEESE to burn
-         * @note User receives 75% of CHEESE value, 25% penalty added to liquid reserve (benefits all holders)
-         */
-        [[eosio::action]]
-        void instantunstake(name user, asset xcheese_amount);
+        void claimunstake(name user, uint64_t unstake_id);
 
         /**
          * @brief Process emergency unstake from cheesecheese (PUBLIC)
@@ -155,14 +139,6 @@ namespace xcheese {
         void processemerg();
 
         /**
-         * @brief Claim completed unstake
-         * @param user - Account claiming unstake
-         * @param unstake_id - ID of the unstake record
-         */
-        [[eosio::action]]
-        void claimunstake(name user, uint64_t unstake_id);
-
-        /**
          * @brief Claim all yield sources (PUBLIC)
          * Anyone can call - automates vote rewards claim + WAX swap
          */
@@ -170,10 +146,17 @@ namespace xcheese {
         void claimyield();
 
         /**
-         * @brief Handle incoming CHEESE transfers
+         * @brief Handle incoming CHEESE transfers (staking)
          */
         [[eosio::on_notify("cheeseburger::transfer")]]
         void on_cheese_transfer(name from, name to, asset quantity, string memo);
+
+        /**
+         * @brief Handle incoming xCHEESE transfers (unstaking)
+         * Users transfer xCHEESE to this contract to initiate unstake
+         */
+        [[eosio::on_notify("xcheestoken::transfer")]]
+        void on_xcheese_transfer(name from, name to, asset quantity, string memo);
 
         /**
          * @brief Handle incoming WAX transfers (from Alcor swap)
@@ -183,10 +166,8 @@ namespace xcheese {
 
     private:
         // Helper functions
-        void mint_xcheese(name to, asset amount);
-        void burn_xcheese(name from, asset amount);
-        void add_balance(name owner, asset value);
-        void sub_balance(name owner, asset value);
+        void issue_xcheese(name to, asset amount);
+        void retire_xcheese(asset amount);
         asset get_wax_balance();
         void stake_to_faucet(asset amount);
         void unstake_from_faucet(asset amount);
