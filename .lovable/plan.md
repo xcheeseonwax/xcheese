@@ -1,43 +1,55 @@
 
 
-## Fix Page Loading - Correct Contract Account Name and Add Endpoint Fallbacks
+## Fix RPC Timeouts and Add Robust Endpoint Fallbacks
 
 ### Problem Identified
 
-The page shows no stats because API calls are failing with this error:
-```
-Could not convert lower_bound string 'xcheeseliqstk' to any of the following: uint64_t, valid name
-```
+The page fails to load stats because:
+1. **No timeout on fetch requests** - `wax.pink.gg` is timing out (as seen in console: `ERR_TIMED_OUT`)
+2. Without a timeout, the browser waits ~30+ seconds before failing, making fallback logic useless
+3. Some fetch functions (`fetchXCheeseBalance`, `fetchCheeseBalance`, `fetchUserUnstakes`) still only try the first endpoint
 
-**Root cause**: The contract account name `xcheeseliqstk` has **13 characters**, but WAX account names can only be **12 characters or less**. The correct name is `xcheeseliqst`.
+### Solution
 
-Additionally, the `fetchXCheeseConfig` function only tries one endpoint and doesn't retry on failure, unlike `fetchVoterInfo` which has proper fallback logic.
+Add a timeout wrapper to all RPC fetch calls (5 seconds) so the fallback endpoints are tried quickly when the primary fails.
 
 ### Summary of Changes
 
 | File | Change |
 |------|--------|
-| `src/lib/xcheese.ts` | Fix contract account name from `xcheeseliqstk` to `xcheeseliqst`, add endpoint retry logic to `fetchXCheeseConfig` |
+| `src/lib/xcheese.ts` | Add `fetchWithTimeout` helper, update all table fetcher functions to use timeouts and endpoint fallback |
 
 ---
 
 ### Technical Details
 
-#### 1. Fix Contract Account Name (line 10)
+#### 1. Add timeout helper function (new, around line 190)
 
-Change:
 ```typescript
-contractAccount: 'xcheeseliqstk', // 13 chars - INVALID
+// Fetch with timeout wrapper
+async function fetchWithTimeout(
+  url: string, 
+  options: RequestInit, 
+  timeoutMs: number = 5000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+    return response;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 ```
 
-To:
-```typescript
-contractAccount: 'xcheeseliqst', // 12 chars - VALID
-```
+#### 2. Update `fetchXCheeseConfig` (lines 194-227)
 
-#### 2. Add Endpoint Fallback to `fetchXCheeseConfig` (lines 194-220)
-
-Update the function to try multiple endpoints like `fetchVoterInfo` does:
+Replace `fetch` with `fetchWithTimeout`:
 
 ```typescript
 export async function fetchXCheeseConfig(): Promise<XCheeseConfig | null> {
@@ -45,17 +57,21 @@ export async function fetchXCheeseConfig(): Promise<XCheeseConfig | null> {
   
   for (const rpcUrl of endpoints) {
     try {
-      const response = await fetch(`${rpcUrl}/v1/chain/get_table_rows`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: XCHEESE_CONFIG.contractAccount,
-          scope: XCHEESE_CONFIG.contractAccount,
-          table: 'config',
-          limit: 1,
-          json: true,
-        }),
-      });
+      const response = await fetchWithTimeout(
+        `${rpcUrl}/v1/chain/get_table_rows`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: XCHEESE_CONFIG.contractAccount,
+            scope: XCHEESE_CONFIG.contractAccount,
+            table: 'config',
+            limit: 1,
+            json: true,
+          }),
+        },
+        5000
+      );
       
       if (!response.ok) continue;
       
@@ -76,14 +92,67 @@ export async function fetchXCheeseConfig(): Promise<XCheeseConfig | null> {
 }
 ```
 
+#### 3. Update `fetchUserUnstakes` (lines 229-252)
+
+Add endpoint fallback loop and timeout:
+
+```typescript
+export async function fetchUserUnstakes(account: string): Promise<UnstakeRecord[]> {
+  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
+  
+  for (const rpcUrl of endpoints) {
+    try {
+      const response = await fetchWithTimeout(
+        `${rpcUrl}/v1/chain/get_table_rows`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: XCHEESE_CONFIG.contractAccount,
+            scope: account,
+            table: 'unstakes',
+            limit: 100,
+            json: true,
+          }),
+        },
+        5000
+      );
+      
+      if (!response.ok) continue;
+      
+      const data = await response.json();
+      return (data.rows || []) as UnstakeRecord[];
+    } catch (error) {
+      console.warn(`Failed to fetch unstakes from ${rpcUrl}:`, error);
+      continue;
+    }
+  }
+  
+  console.error('Failed to fetch user unstakes from all endpoints');
+  return [];
+}
+```
+
+#### 4. Update `fetchXCheeseBalance` (lines 254-281)
+
+Add endpoint fallback loop and timeout.
+
+#### 5. Update `fetchCheeseBalance` (lines 283-315)
+
+Add endpoint fallback loop and timeout.
+
+#### 6. Update `fetchVoterInfo` (lines 454-491)
+
+Add timeout to existing fallback logic.
+
 ---
 
 ### Why This Fixes The Issue
 
 | Before | After |
 |--------|-------|
-| Invalid 13-char account name causes all API calls to fail | Valid 12-char account name works correctly |
-| Config fetch only tries one endpoint | Config fetch retries across 4 endpoints |
-| Stats show loading forever | Stats load successfully |
-| Vote reward timer fails | Timer displays correctly |
+| Requests hang for 30+ seconds before timing out | Requests timeout after 5 seconds |
+| Only 2 functions have fallback logic | All table fetchers have fallback logic |
+| Stats never load when first endpoint is down | Stats load from working endpoint within seconds |
+| Vote timer stuck on "Loading..." | Timer displays correctly |
 
