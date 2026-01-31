@@ -7,7 +7,7 @@
 
 export const XCHEESE_CONFIG = {
   // Contract account
-  contractAccount: 'xcheeseliqstk',
+  contractAccount: 'xcheeseliqst',
   
   // Token contracts
   cheeseContract: 'cheeseburger',
@@ -191,32 +191,39 @@ export function formatCountdown(seconds: number): string {
 // TABLE FETCHERS
 // ============================================
 
-export async function fetchXCheeseConfig(
-  rpcUrl: string = XCHEESE_CONFIG.rpcEndpoints[0]
-): Promise<XCheeseConfig | null> {
-  try {
-    const response = await fetch(`${rpcUrl}/v1/chain/get_table_rows`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        code: XCHEESE_CONFIG.contractAccount,
-        scope: XCHEESE_CONFIG.contractAccount,
-        table: 'config',
-        limit: 1,
-        json: true,
-      }),
-    });
-    
-    const data = await response.json();
-    
-    if (data.rows && data.rows.length > 0) {
-      return data.rows[0] as XCheeseConfig;
+export async function fetchXCheeseConfig(): Promise<XCheeseConfig | null> {
+  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
+  
+  for (const rpcUrl of endpoints) {
+    try {
+      const response = await fetch(`${rpcUrl}/v1/chain/get_table_rows`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: XCHEESE_CONFIG.contractAccount,
+          scope: XCHEESE_CONFIG.contractAccount,
+          table: 'config',
+          limit: 1,
+          json: true,
+        }),
+      });
+      
+      if (!response.ok) continue;
+      
+      const data = await response.json();
+      
+      if (data.rows && data.rows.length > 0) {
+        return data.rows[0] as XCheeseConfig;
+      }
+      return null;
+    } catch (error) {
+      console.warn(`Failed to fetch xCHEESE config from ${rpcUrl}:`, error);
+      continue;
     }
-    return null;
-  } catch (error) {
-    console.error('Failed to fetch xCHEESE config:', error);
-    return null;
   }
+  
+  console.error('Failed to fetch xCHEESE config from all endpoints');
+  return null;
 }
 
 export async function fetchUserUnstakes(
