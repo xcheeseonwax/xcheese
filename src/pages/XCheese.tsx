@@ -134,12 +134,7 @@ const XCheese = () => {
                       Increase Backing for Everyone
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      {voteRewardStatus.isLoading 
-                        ? "Loading vote reward status..."
-                        : voteRewardStatus.canClaim 
-                          ? "Claims WAX vote rewards → Buys CHEESE on Alcor → Adds to backing"
-                          : `Vote rewards claimable in ${formatCountdown(voteRewardStatus.secondsUntilClaimable)}`
-                      }
+                      Claims WAX vote rewards → Buys CHEESE on Alcor → Adds to backing
                     </p>
                   </div>
                 </div>
@@ -153,6 +148,8 @@ const XCheese = () => {
                 >
                   {isClaimingYield ? (
                     'Processing...'
+                  ) : voteRewardStatus.isLoading ? (
+                    'Loading...'
                   ) : voteRewardStatus.canClaim ? (
                     <>
                       <TrendingUp className="h-5 w-5 mr-2" />
