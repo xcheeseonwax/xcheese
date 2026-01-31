@@ -37,18 +37,28 @@ namespace xcheese {
         auto cfg = config.get();
         
         if (memo == "stake") {
-            // Calculate xCHEESE to mint based on current ratio
-            asset xcheese_to_mint = calculate_xcheese_for_cheese(quantity, cfg);
+            // Calculate 1% deposit fee
+            int64_t fee_amount = (quantity.amount * DEPOSIT_FEE_PERCENT) / 100;
+            int64_t user_amount = quantity.amount - fee_amount;
+            
+            asset user_deposit = asset(user_amount, CHEESE_SYMBOL);
+            
+            // Calculate xCHEESE based on user's portion (99%)
+            // Fee stays in backing, boosting ratio for existing holders
+            asset xcheese_to_mint = calculate_xcheese_for_cheese(user_deposit, cfg);
             check(xcheese_to_mint.amount > 0, "Amount too small to stake");
             
-            // Split: 70% to faucet, 30% to liquid reserve
-            int64_t to_faucet = (quantity.amount * FAUCET_PERCENT) / 100;
-            int64_t to_reserve = quantity.amount - to_faucet;
+            // Split user's portion: 70% to faucet, 30% to liquid reserve
+            int64_t to_faucet = (user_amount * FAUCET_PERCENT) / 100;
+            int64_t to_reserve = user_amount - to_faucet;
+            
+            // Fee goes entirely to liquid reserve (immediately available)
+            to_reserve += fee_amount;
             
             asset faucet_amount = asset(to_faucet, CHEESE_SYMBOL);
             asset reserve_amount = asset(to_reserve, CHEESE_SYMBOL);
             
-            // Update state
+            // Full deposit (including fee) goes to backing
             cfg.cheese_backing += quantity;
             cfg.liquid_reserve += reserve_amount;
             cfg.staked_to_faucet += faucet_amount;
