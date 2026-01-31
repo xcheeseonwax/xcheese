@@ -18,8 +18,7 @@ export const XCHEESE_CONFIG = {
   
   // Constants
   cooldownSeconds: 259200, // 72 hours
-  minFaucetStake: 50000000, // 5,000.0000 CHEESE
-  faucetPercent: 70,
+  faucetPercent: 70, // 70% staked to cheesecheese
   liquidPercent: 30,
   instantUnstakePenaltyPercent: 25, // 25% penalty for instant unstake
   
@@ -43,7 +42,6 @@ export interface XCheeseConfig {
   pending_unstake_total: string;
   emergency_unstake_pending: boolean;
   emergency_unstake_time: number;
-  last_faucet_claim: number;
   alcor_pool_id: number;
 }
 
@@ -168,23 +166,6 @@ export function canInstantUnstake(
 // TIME UTILITIES
 // ============================================
 
-export function getUtcMidnight(): Date {
-  const now = new Date();
-  const tomorrow = new Date(Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate() + 1,
-    0, 0, 0, 0
-  ));
-  return tomorrow;
-}
-
-export function getSecondsUntilUtcMidnight(): number {
-  const now = new Date();
-  const midnight = getUtcMidnight();
-  return Math.max(0, Math.floor((midnight.getTime() - now.getTime()) / 1000));
-}
-
 export function getSecondsUntilClaimable(availableTime: number): number {
   const now = Math.floor(Date.now() / 1000);
   return Math.max(0, availableTime - now);
@@ -203,20 +184,6 @@ export function formatCountdown(seconds: number): string {
     return `${minutes}m ${secs}s`;
   }
   return `${secs}s`;
-}
-
-export function canClaimFaucet(config: XCheeseConfig | null): boolean {
-  if (!config) return false;
-  
-  const stakedAmount = assetToNumber(config.staked_to_faucet);
-  const minStake = XCHEESE_CONFIG.minFaucetStake / 10000; // Convert to decimal
-  
-  if (stakedAmount < minStake) return false;
-  
-  const lastClaimDay = Math.floor(config.last_faucet_claim / 86400);
-  const currentDay = Math.floor(Date.now() / 1000 / 86400);
-  
-  return currentDay > lastClaimDay;
 }
 
 // ============================================
@@ -447,9 +414,9 @@ export function estimateAPY(
   return annualReturn * 100;
 }
 
-// Default estimated APY based on typical faucet yield
+// Default estimated APY based on WAX vote rewards + external donations
 export function getEstimatedAPY(): number {
-  // Estimate based on typical cheesefaucet rates
+  // Estimate based on WAX vote rewards and external CHEESE donations
   // This is a placeholder - real APY should be calculated from historical data
-  return 15.5;
+  return 12.0;
 }

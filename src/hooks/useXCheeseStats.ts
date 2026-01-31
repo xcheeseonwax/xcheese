@@ -4,8 +4,6 @@ import {
   fetchXCheeseConfig,
   calculateExchangeRate,
   assetToNumber,
-  getSecondsUntilUtcMidnight,
-  canClaimFaucet,
   getEstimatedAPY,
   XCHEESE_CONFIG,
 } from '@/lib/xcheese';
@@ -30,10 +28,6 @@ export interface XCheeseStats {
   emergencyPending: boolean;
   emergencyTimeRemaining: number;
   
-  // Claim state
-  canClaimYield: boolean;
-  nextClaimCountdown: number;
-  
   // APY
   estimatedAPY: number;
   
@@ -49,7 +43,6 @@ export function useXCheeseStats(refreshInterval: number = 30000): XCheeseStats {
   const [config, setConfig] = useState<XCheeseConfig | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [nextClaimCountdown, setNextClaimCountdown] = useState(0);
   const [emergencyTimeRemaining, setEmergencyTimeRemaining] = useState(0);
 
   const fetchConfig = useCallback(async () => {
@@ -75,9 +68,6 @@ export function useXCheeseStats(refreshInterval: number = 30000): XCheeseStats {
   // Update countdown timers every second
   useEffect(() => {
     const updateCountdowns = () => {
-      // Next claim countdown (UTC midnight)
-      setNextClaimCountdown(getSecondsUntilUtcMidnight());
-      
       // Emergency time remaining
       if (config?.emergency_unstake_pending && config.emergency_unstake_time) {
         const now = Math.floor(Date.now() / 1000);
@@ -114,8 +104,6 @@ export function useXCheeseStats(refreshInterval: number = 30000): XCheeseStats {
     pendingUnstakeTotal,
     emergencyPending: config?.emergency_unstake_pending ?? false,
     emergencyTimeRemaining,
-    canClaimYield: canClaimFaucet(config),
-    nextClaimCountdown,
     estimatedAPY: getEstimatedAPY(),
     isLoading,
     error,

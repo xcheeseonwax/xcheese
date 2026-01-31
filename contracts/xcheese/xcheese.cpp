@@ -68,12 +68,12 @@ namespace xcheese {
             // Mint xCHEESE to user
             mint_xcheese(from, xcheese_to_mint);
             
-            // Stake 70% to cheesecheese faucet
+            // Stake 70% to cheesecheese
             if (faucet_amount.amount > 0) {
                 stake_to_faucet(faucet_amount);
             }
         } else {
-            // Compound: just add to backing (yield from faucet/swaps)
+            // Compound: just add to backing (yield from swaps + external donations)
             cfg.cheese_backing += quantity;
             cfg.liquid_reserve += quantity;
             config.set(cfg, get_self());
@@ -281,29 +281,8 @@ namespace xcheese {
         check(config.exists(), "Contract not initialized");
         auto cfg = config.get();
         
-        uint32_t now = current_time_point().sec_since_epoch();
-        
         // ========================================
-        // STEP 1: Claim CHEESE from cheesefaucet
-        // ========================================
-        // Only if: new UTC day AND minimum stake requirement met
-        
-        uint32_t current_day = get_utc_day(now);
-        uint32_t last_claim_day = get_utc_day(cfg.last_faucet_claim);
-        
-        if (current_day > last_claim_day && cfg.staked_to_faucet.amount >= MIN_FAUCET_STAKE) {
-            action(
-                permission_level{get_self(), "active"_n},
-                FAUCET_CONTRACT,
-                "claim"_n,
-                std::make_tuple(get_self())
-            ).send();
-            
-            cfg.last_faucet_claim = now;
-        }
-        
-        // ========================================
-        // STEP 2: Claim WAX vote rewards
+        // STEP 1: Claim WAX vote rewards
         // ========================================
         
         action(
@@ -314,7 +293,7 @@ namespace xcheese {
         ).send();
         
         // ========================================
-        // STEP 3: Swap WAX -> CHEESE via Alcor V2
+        // STEP 2: Swap WAX -> CHEESE via Alcor V2
         // ========================================
         
         asset wax_balance = get_wax_balance();
@@ -335,7 +314,7 @@ namespace xcheese {
         
         config.set(cfg, get_self());
         
-        // NOTE: All incoming CHEESE (from faucet + swap) will auto-compound
+        // NOTE: All incoming CHEESE (from swap + external donations) will auto-compound
         // via on_cheese_transfer notification handler
     }
 
@@ -418,9 +397,6 @@ namespace xcheese {
         return acct_itr->balance;
     }
 
-    uint32_t xcheese_contract::get_utc_day(uint32_t timestamp) {
-        return timestamp / SECONDS_PER_DAY;
-    }
 
     void xcheese_contract::stake_to_faucet(asset amount) {
         action(

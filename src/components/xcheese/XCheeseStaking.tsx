@@ -6,7 +6,6 @@ import {
   calculateCheeseForXCheese,
   calculateInstantUnstakeReceive,
   canInstantUnstake,
-  formatCountdown,
   XCHEESE_CONFIG,
 } from '@/lib/xcheese';
 import { Button } from '@/components/ui/button';
@@ -16,10 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PendingUnstakes } from './PendingUnstakes';
 import { 
   ArrowDown, 
-  Sparkles, 
   Clock, 
-  AlertTriangle,
-  Zap,
   TrendingUp,
   Wallet,
   Bolt,
@@ -32,11 +28,9 @@ interface XCheeseStakingProps {
   onRequestUnstake?: (amount: number) => void;
   onInstantUnstake?: (amount: number) => void;
   onClaimUnstake?: (unstakeId: number) => void;
-  onClaimYield?: () => void;
   isStaking?: boolean;
   isUnstaking?: boolean;
   isInstantUnstaking?: boolean;
-  isClaimingYield?: boolean;
   isClaimingUnstakeId?: number | null;
 }
 
@@ -46,11 +40,9 @@ export function XCheeseStaking({
   onRequestUnstake,
   onInstantUnstake,
   onClaimUnstake,
-  onClaimYield,
   isStaking = false,
   isUnstaking = false,
   isInstantUnstaking = false,
-  isClaimingYield = false,
   isClaimingUnstakeId = null,
 }: XCheeseStakingProps) {
   const stats = useXCheeseStats();
@@ -101,58 +93,6 @@ export function XCheeseStaking({
 
   return (
     <div className="space-y-6">
-      {/* Claim Yield Button - Prominent */}
-      <Card className="bg-gradient-card border-primary/20 hover:border-primary/40 transition-all overflow-hidden relative">
-        <div className="absolute inset-0 bg-gradient-glow opacity-30" />
-        <CardContent className="pt-6 relative">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-primary/20 border border-primary/30 shadow-glow-sm">
-                <Zap className="h-6 w-6 text-primary" />
-              </div>
-              <div>
-                <h3 className="font-display font-semibold text-lg">
-                  Claim Yield for Everyone
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  Anyone can trigger • Rewards auto-compound for all holders
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-4">
-              {!stats.canClaimYield && (
-                <div className="text-right">
-                  <div className="text-xs text-muted-foreground">Next claim</div>
-                  <div className="font-mono font-bold text-primary">
-                    {formatCountdown(stats.nextClaimCountdown)}
-                  </div>
-                </div>
-              )}
-              
-              <Button
-                variant="hero"
-                size="lg"
-                onClick={onClaimYield}
-                disabled={isClaimingYield || !stats.canClaimYield}
-                className="min-w-[160px]"
-              >
-                {isClaimingYield ? (
-                  'Claiming...'
-                ) : stats.canClaimYield ? (
-                  <>
-                    <Sparkles className="h-5 w-5 mr-2" />
-                    Claim Now
-                  </>
-                ) : (
-                  'Claim Soon'
-                )}
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Staking Tabs */}
       <Card className="bg-gradient-card border-border/50">
         <Tabs defaultValue="stake" className="w-full">
@@ -228,7 +168,7 @@ export function XCheeseStaking({
                       Earn ~{stats.estimatedAPY.toFixed(1)}% APY
                     </span>
                     <p className="text-muted-foreground mt-0.5">
-                      70% auto-staked to faucet, 30% liquid. All yield compounds automatically.
+                      70% staked to cheesecheese, 30% liquid. Yield from WAX rewards &amp; donations.
                     </p>
                   </div>
                 </div>
