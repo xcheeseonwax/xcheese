@@ -431,13 +431,17 @@ export interface VoterInfo {
   proxy: string;
   producers: string[];
   staked: number;
-  last_stake: number; // Unix timestamp (seconds)
+  last_stake: number; // Unix timestamp (seconds) - for staking, not vote claims
   last_vote_weight: string;
   proxied_vote_weight: string;
   is_proxy: number;
   flags1: number;
   reserved2: number;
   reserved3: string;
+  // Vote reward fields
+  unpaid_voteshare: string;
+  unpaid_voteshare_last_updated: string; // ISO timestamp for vote reward cooldown
+  unpaid_voteshare_change_rate: string;
 }
 
 export async function fetchVoterInfo(
@@ -480,19 +484,23 @@ export async function fetchVoterInfo(
 }
 
 export function canClaimVoteRewards(voterInfo: VoterInfo | null): boolean {
-  if (!voterInfo) return false;
+  if (!voterInfo || !voterInfo.unpaid_voteshare_last_updated) return false;
   
-  const now = Math.floor(Date.now() / 1000);
-  const cooldownEnd = voterInfo.last_stake + 86400; // 24 hours in seconds
+  // Parse the ISO timestamp and add 24 hours
+  const lastUpdate = new Date(voterInfo.unpaid_voteshare_last_updated + 'Z').getTime();
+  const cooldownEnd = lastUpdate + 86400000; // 24 hours in milliseconds
+  const now = Date.now();
   
   return now >= cooldownEnd;
 }
 
 export function getSecondsUntilVoteRewardsClaimable(voterInfo: VoterInfo | null): number {
-  if (!voterInfo) return 0;
+  if (!voterInfo || !voterInfo.unpaid_voteshare_last_updated) return 0;
   
-  const now = Math.floor(Date.now() / 1000);
-  const cooldownEnd = voterInfo.last_stake + 86400;
+  // Parse the ISO timestamp and add 24 hours
+  const lastUpdate = new Date(voterInfo.unpaid_voteshare_last_updated + 'Z').getTime();
+  const cooldownEnd = lastUpdate + 86400000; // 24 hours in milliseconds
+  const now = Date.now();
   
-  return Math.max(0, cooldownEnd - now);
+  return Math.max(0, Math.floor((cooldownEnd - now) / 1000));
 }
