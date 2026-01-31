@@ -24,6 +24,7 @@ export const XCHEESE_CONFIG = {
   faucetPercent: 70, // 70% staked to cheesecheese
   liquidPercent: 30,
   instantUnstakePenaltyPercent: 25, // 25% penalty for instant unstake
+  depositFeePercent: 1, // 1% deposit fee goes to backing
   
   // RPC endpoints (CORS-friendly)
   rpcEndpoints: [
@@ -131,7 +132,12 @@ export function calculateXCheeseForCheese(
   config: XCheeseConfig | null
 ): number {
   const rate = calculateExchangeRate(config);
-  return cheeseAmount * rate.xcheesePerCheese;
+  
+  // Apply 1% deposit fee (fee stays in backing, user gets xCHEESE for 99%)
+  const feePercent = XCHEESE_CONFIG.depositFeePercent / 100;
+  const amountAfterFee = cheeseAmount * (1 - feePercent);
+  
+  return amountAfterFee * rate.xcheesePerCheese;
 }
 
 export function calculateCheeseForXCheese(
