@@ -24,6 +24,9 @@ namespace xcheese {
     // Instant unstake penalty (25%)
     static constexpr uint8_t INSTANT_UNSTAKE_PENALTY_PERCENT = 25;
     
+    // Deposit fee (1% goes to backing, boosting existing holders)
+    static constexpr uint8_t DEPOSIT_FEE_PERCENT = 1;
+    
     // Seconds per day for UTC day calculation
     static constexpr uint32_t SECONDS_PER_DAY = 86400;
     
