@@ -15,7 +15,6 @@ const XCheese = () => {
   const [isStaking, setIsStaking] = useState(false);
   const [isUnstaking, setIsUnstaking] = useState(false);
   const [isInstantUnstaking, setIsInstantUnstaking] = useState(false);
-  const [isClaimingYield, setIsClaimingYield] = useState(false);
   const [isClaimingUnstakeId, setIsClaimingUnstakeId] = useState<number | null>(null);
   const [isProcessingEmergency, setIsProcessingEmergency] = useState(false);
 
@@ -42,12 +41,6 @@ const XCheese = () => {
     setIsClaimingUnstakeId(unstakeId);
     console.log('Claim unstake:', unstakeId);
     setTimeout(() => setIsClaimingUnstakeId(null), 2000);
-  };
-
-  const handleClaimYield = async () => {
-    setIsClaimingYield(true);
-    console.log('Claim yield');
-    setTimeout(() => setIsClaimingYield(false), 2000);
   };
 
   const handleProcessEmergency = async () => {
@@ -119,11 +112,9 @@ const XCheese = () => {
               onRequestUnstake={handleRequestUnstake}
               onInstantUnstake={handleInstantUnstake}
               onClaimUnstake={handleClaimUnstake}
-              onClaimYield={handleClaimYield}
               isStaking={isStaking}
               isUnstaking={isUnstaking}
               isInstantUnstaking={isInstantUnstaking}
-              isClaimingYield={isClaimingYield}
               isClaimingUnstakeId={isClaimingUnstakeId}
             />
           </div>
@@ -136,15 +127,15 @@ const XCheese = () => {
                 <ul className="space-y-3 text-sm text-muted-foreground">
                   <li className="flex items-start gap-3">
                     <span className="text-primary font-mono">01</span>
-                    <span>CHEESE from cheesefaucet (daily faucet rewards)</span>
+                    <span>WAX vote rewards (staked WAX voting for a proxy)</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <span className="text-primary font-mono">02</span>
-                    <span>WAX from vote rewards (staked WAX voting for a proxy)</span>
+                    <span>WAX → CHEESE conversion via Alcor V2 AMM</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <span className="text-primary font-mono">03</span>
-                    <span>WAX → CHEESE conversion via Alcor V2 AMM</span>
+                    <span>External CHEESE donations from partner contracts</span>
                   </li>
                 </ul>
               </div>
@@ -154,7 +145,7 @@ const XCheese = () => {
                 <ul className="space-y-3 text-sm text-muted-foreground">
                   <li className="flex items-start gap-3">
                     <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
-                    <span>70/30 split: 70% earns faucet yield, 30% stays liquid</span>
+                    <span>70/30 split: 70% staked to cheesecheese, 30% stays liquid</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />

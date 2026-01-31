@@ -17,10 +17,7 @@ namespace xcheese {
     // 72 hours in seconds
     static constexpr uint32_t COOLDOWN_SECONDS = 259200;
     
-    // Minimum CHEESE staked to faucet for claims (5,000.0000 CHEESE)
-    static constexpr int64_t MIN_FAUCET_STAKE = 50000000;
-    
-    // Split ratios (70% to faucet, 30% liquid)
+    // Split ratios (70% staked to cheesecheese, 30% liquid)
     static constexpr uint8_t FAUCET_PERCENT = 70;
     static constexpr uint8_t LIQUID_PERCENT = 30;
     
@@ -37,7 +34,6 @@ namespace xcheese {
     
     // Contract accounts
     static constexpr name CHEESE_CONTRACT = "cheeseburger"_n;
-    static constexpr name FAUCET_CONTRACT = "cheesefaucet"_n;
     static constexpr name STAKING_CONTRACT = "cheesecheese"_n;
     static constexpr name ALCOR_CONTRACT = "alcorammswap"_n;
     static constexpr name WAX_CONTRACT = "eosio.token"_n;
@@ -60,7 +56,7 @@ namespace xcheese {
         // CHEESE available for immediate unstakes
         asset liquid_reserve = asset(0, CHEESE_SYMBOL);
         
-        // CHEESE currently staked to cheesecheese faucet
+        // CHEESE currently staked to cheesecheese
         asset staked_to_faucet = asset(0, CHEESE_SYMBOL);
         
         // Sum of all pending user unstake claims
@@ -69,9 +65,6 @@ namespace xcheese {
         // Emergency unstake state
         bool emergency_unstake_pending = false;
         uint32_t emergency_unstake_time = 0;
-        
-        // Last faucet claim timestamp (for UTC day check)
-        uint32_t last_faucet_claim = 0;
         
         // Alcor V2 pool ID for WAX/CHEESE swaps
         uint64_t alcor_pool_id = 0;
@@ -171,7 +164,7 @@ namespace xcheese {
 
         /**
          * @brief Claim all yield sources (PUBLIC)
-         * Anyone can call - automates faucet claim + vote rewards + WAX swap
+         * Anyone can call - automates vote rewards claim + WAX swap
          */
         [[eosio::action]]
         void claimyield();
@@ -195,7 +188,6 @@ namespace xcheese {
         void add_balance(name owner, asset value);
         void sub_balance(name owner, asset value);
         asset get_wax_balance();
-        uint32_t get_utc_day(uint32_t timestamp);
         void stake_to_faucet(asset amount);
         void unstake_from_faucet(asset amount);
         asset calculate_xcheese_for_cheese(asset cheese_in, const config_s& cfg);
