@@ -191,27 +191,51 @@ export function formatCountdown(seconds: number): string {
 // TABLE FETCHERS
 // ============================================
 
+// Fetch with timeout wrapper
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs: number = 5000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+    return response;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 export async function fetchXCheeseConfig(): Promise<XCheeseConfig | null> {
   const endpoints = XCHEESE_CONFIG.rpcEndpoints;
-  
+
   for (const rpcUrl of endpoints) {
     try {
-      const response = await fetch(`${rpcUrl}/v1/chain/get_table_rows`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: XCHEESE_CONFIG.contractAccount,
-          scope: XCHEESE_CONFIG.contractAccount,
-          table: 'config',
-          limit: 1,
-          json: true,
-        }),
-      });
-      
+      const response = await fetchWithTimeout(
+        `${rpcUrl}/v1/chain/get_table_rows`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: XCHEESE_CONFIG.contractAccount,
+            scope: XCHEESE_CONFIG.contractAccount,
+            table: 'config',
+            limit: 1,
+            json: true,
+          }),
+        },
+        5000
+      );
+
       if (!response.ok) continue;
-      
+
       const data = await response.json();
-      
+
       if (data.rows && data.rows.length > 0) {
         return data.rows[0] as XCheeseConfig;
       }
@@ -221,97 +245,127 @@ export async function fetchXCheeseConfig(): Promise<XCheeseConfig | null> {
       continue;
     }
   }
-  
+
   console.error('Failed to fetch xCHEESE config from all endpoints');
   return null;
 }
 
-export async function fetchUserUnstakes(
-  account: string,
-  rpcUrl: string = XCHEESE_CONFIG.rpcEndpoints[0]
-): Promise<UnstakeRecord[]> {
-  try {
-    const response = await fetch(`${rpcUrl}/v1/chain/get_table_rows`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        code: XCHEESE_CONFIG.contractAccount,
-        scope: account,
-        table: 'unstakes',
-        limit: 100,
-        json: true,
-      }),
-    });
-    
-    const data = await response.json();
-    return (data.rows || []) as UnstakeRecord[];
-  } catch (error) {
-    console.error('Failed to fetch user unstakes:', error);
-    return [];
-  }
-}
+export async function fetchUserUnstakes(account: string): Promise<UnstakeRecord[]> {
+  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
 
-export async function fetchXCheeseBalance(
-  account: string,
-  rpcUrl: string = XCHEESE_CONFIG.rpcEndpoints[0]
-): Promise<number> {
-  try {
-    const response = await fetch(`${rpcUrl}/v1/chain/get_table_rows`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        code: XCHEESE_CONFIG.contractAccount,
-        scope: account,
-        table: 'accounts',
-        limit: 1,
-        json: true,
-      }),
-    });
-    
-    const data = await response.json();
-    
-    if (data.rows && data.rows.length > 0) {
-      return assetToNumber(data.rows[0].balance);
-    }
-    return 0;
-  } catch (error) {
-    console.error('Failed to fetch xCHEESE balance:', error);
-    return 0;
-  }
-}
-
-export async function fetchCheeseBalance(
-  account: string,
-  rpcUrl: string = XCHEESE_CONFIG.rpcEndpoints[0]
-): Promise<number> {
-  try {
-    const response = await fetch(`${rpcUrl}/v1/chain/get_table_rows`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        code: XCHEESE_CONFIG.cheeseContract,
-        scope: account,
-        table: 'accounts',
-        limit: 10,
-        json: true,
-      }),
-    });
-    
-    const data = await response.json();
-    
-    if (data.rows && data.rows.length > 0) {
-      const cheeseRow = data.rows.find((row: TokenBalance) => 
-        row.balance.includes('CHEESE')
+  for (const rpcUrl of endpoints) {
+    try {
+      const response = await fetchWithTimeout(
+        `${rpcUrl}/v1/chain/get_table_rows`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: XCHEESE_CONFIG.contractAccount,
+            scope: account,
+            table: 'unstakes',
+            limit: 100,
+            json: true,
+          }),
+        },
+        5000
       );
-      if (cheeseRow) {
-        return assetToNumber(cheeseRow.balance);
-      }
+
+      if (!response.ok) continue;
+
+      const data = await response.json();
+      return (data.rows || []) as UnstakeRecord[];
+    } catch (error) {
+      console.warn(`Failed to fetch unstakes from ${rpcUrl}:`, error);
+      continue;
     }
-    return 0;
-  } catch (error) {
-    console.error('Failed to fetch CHEESE balance:', error);
-    return 0;
   }
+
+  console.error('Failed to fetch user unstakes from all endpoints');
+  return [];
+}
+
+export async function fetchXCheeseBalance(account: string): Promise<number> {
+  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
+
+  for (const rpcUrl of endpoints) {
+    try {
+      const response = await fetchWithTimeout(
+        `${rpcUrl}/v1/chain/get_table_rows`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: XCHEESE_CONFIG.contractAccount,
+            scope: account,
+            table: 'accounts',
+            limit: 1,
+            json: true,
+          }),
+        },
+        5000
+      );
+
+      if (!response.ok) continue;
+
+      const data = await response.json();
+
+      if (data.rows && data.rows.length > 0) {
+        return assetToNumber(data.rows[0].balance);
+      }
+      return 0;
+    } catch (error) {
+      console.warn(`Failed to fetch xCHEESE balance from ${rpcUrl}:`, error);
+      continue;
+    }
+  }
+
+  console.error('Failed to fetch xCHEESE balance from all endpoints');
+  return 0;
+}
+
+export async function fetchCheeseBalance(account: string): Promise<number> {
+  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
+
+  for (const rpcUrl of endpoints) {
+    try {
+      const response = await fetchWithTimeout(
+        `${rpcUrl}/v1/chain/get_table_rows`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: XCHEESE_CONFIG.cheeseContract,
+            scope: account,
+            table: 'accounts',
+            limit: 10,
+            json: true,
+          }),
+        },
+        5000
+      );
+
+      if (!response.ok) continue;
+
+      const data = await response.json();
+
+      if (data.rows && data.rows.length > 0) {
+        const cheeseRow = data.rows.find((row: TokenBalance) =>
+          row.balance.includes('CHEESE')
+        );
+        if (cheeseRow) {
+          return assetToNumber(cheeseRow.balance);
+        }
+      }
+      return 0;
+    } catch (error) {
+      console.warn(`Failed to fetch CHEESE balance from ${rpcUrl}:`, error);
+      continue;
+    }
+  }
+
+  console.error('Failed to fetch CHEESE balance from all endpoints');
+  return 0;
 }
 
 // ============================================
@@ -455,27 +509,31 @@ export async function fetchVoterInfo(
   account: string
 ): Promise<VoterInfo | null> {
   const endpoints = XCHEESE_CONFIG.rpcEndpoints;
-  
+
   for (const rpcUrl of endpoints) {
     try {
-      const response = await fetch(`${rpcUrl}/v1/chain/get_table_rows`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: 'eosio',
-          scope: 'eosio',
-          table: 'voters',
-          lower_bound: account,
-          upper_bound: account,
-          limit: 1,
-          json: true,
-        }),
-      });
-      
+      const response = await fetchWithTimeout(
+        `${rpcUrl}/v1/chain/get_table_rows`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: 'eosio',
+            scope: 'eosio',
+            table: 'voters',
+            lower_bound: account,
+            upper_bound: account,
+            limit: 1,
+            json: true,
+          }),
+        },
+        5000
+      );
+
       if (!response.ok) continue;
-      
+
       const data = await response.json();
-      
+
       if (data.rows && data.rows.length > 0 && data.rows[0].owner === account) {
         return data.rows[0] as VoterInfo;
       }
@@ -485,7 +543,7 @@ export async function fetchVoterInfo(
       continue;
     }
   }
-  
+
   console.error('Failed to fetch voter info from all endpoints');
   return null;
 }
