@@ -5,7 +5,9 @@ import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
 import { EmergencyStatus } from '@/components/xcheese/EmergencyStatus';
 import { useWallet } from '@/contexts/WalletContext';
-import { Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Sparkles, Zap } from 'lucide-react';
 
 const XCheese = () => {
   // Wallet integration
@@ -15,6 +17,7 @@ const XCheese = () => {
   const [isStaking, setIsStaking] = useState(false);
   const [isUnstaking, setIsUnstaking] = useState(false);
   const [isInstantUnstaking, setIsInstantUnstaking] = useState(false);
+  const [isClaimingYield, setIsClaimingYield] = useState(false);
   const [isClaimingUnstakeId, setIsClaimingUnstakeId] = useState<number | null>(null);
   const [isProcessingEmergency, setIsProcessingEmergency] = useState(false);
 
@@ -41,6 +44,12 @@ const XCheese = () => {
     setIsClaimingUnstakeId(unstakeId);
     console.log('Claim unstake:', unstakeId);
     setTimeout(() => setIsClaimingUnstakeId(null), 2000);
+  };
+
+  const handleClaimYield = async () => {
+    setIsClaimingYield(true);
+    console.log('Claim yield - WAX vote rewards → buy CHEESE → add to backing');
+    setTimeout(() => setIsClaimingYield(false), 2000);
   };
 
   const handleProcessEmergency = async () => {
@@ -85,8 +94,7 @@ const XCheese = () => {
             
             {/* Subtitle */}
             <p className="text-muted-foreground animate-slide-up" style={{ animationDelay: "0.2s" }}>
-              Stake CHEESE, receive xCHEESE. Your tokens automatically earn yield from 
-              three sources with zero effort.
+              Stake CHEESE, receive xCHEESE. Your tokens automatically earn yield with zero effort.
             </p>
           </div>
         </div>
@@ -104,6 +112,45 @@ const XCheese = () => {
           {/* Stats */}
           <XCheeseStats />
           
+          {/* Claim Yield Button */}
+          <Card className="max-w-2xl mx-auto bg-gradient-card border-primary/20 hover:border-primary/40 transition-all overflow-hidden relative">
+            <div className="absolute inset-0 bg-gradient-glow opacity-30" />
+            <CardContent className="pt-6 relative">
+              <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-primary/20 border border-primary/30 shadow-glow-sm">
+                    <Zap className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-display font-semibold text-lg">
+                      Claim Yield for Everyone
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      Claims WAX rewards → Buys CHEESE on Alcor → Adds to backing
+                    </p>
+                  </div>
+                </div>
+                
+                <Button
+                  variant="hero"
+                  size="lg"
+                  onClick={handleClaimYield}
+                  disabled={isClaimingYield}
+                  className="min-w-[160px]"
+                >
+                  {isClaimingYield ? (
+                    'Claiming...'
+                  ) : (
+                    <>
+                      <Sparkles className="h-5 w-5 mr-2" />
+                      Claim Now
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+          
           {/* Staking Interface */}
           <div className="max-w-2xl mx-auto">
             <XCheeseStaking
@@ -119,44 +166,24 @@ const XCheese = () => {
             />
           </div>
           
-          {/* Info Cards */}
-          <div className="max-w-4xl mx-auto mt-16">
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="bg-gradient-card p-6 rounded-2xl border border-border/50">
-                <h3 className="font-display text-lg font-semibold mb-3">Yield Sources</h3>
-                <ul className="space-y-3 text-sm text-muted-foreground">
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary font-mono">01</span>
-                    <span>WAX vote rewards (staked WAX voting for a proxy)</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary font-mono">02</span>
-                    <span>WAX → CHEESE conversion via Alcor V2 AMM</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary font-mono">03</span>
-                    <span>External CHEESE donations from partner contracts</span>
-                  </li>
-                </ul>
-              </div>
-              
-              <div className="bg-gradient-card p-6 rounded-2xl border border-border/50">
-                <h3 className="font-display text-lg font-semibold mb-3">Key Features</h3>
-                <ul className="space-y-3 text-sm text-muted-foreground">
-                  <li className="flex items-start gap-3">
-                    <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
-                    <span>70/30 split: 70% staked to cheesecheese, 30% stays liquid</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
-                    <span>Public claimyield action - anyone can trigger for all holders</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
-                    <span>72-hour unstake cooldown with emergency processing</span>
-                  </li>
-                </ul>
-              </div>
+          {/* Info Card */}
+          <div className="max-w-2xl mx-auto mt-16">
+            <div className="bg-gradient-card p-6 rounded-2xl border border-border/50">
+              <h3 className="font-display text-lg font-semibold mb-3">Key Features</h3>
+              <ul className="space-y-3 text-sm text-muted-foreground">
+                <li className="flex items-start gap-3">
+                  <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
+                  <span>70/30 split: 70% staked to cheesecheese, 30% stays liquid</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
+                  <span>Public claimyield action - anyone can trigger for all holders</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
+                  <span>72-hour unstake cooldown with emergency processing</span>
+                </li>
+              </ul>
             </div>
           </div>
         </div>
