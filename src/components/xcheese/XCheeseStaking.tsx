@@ -158,6 +158,11 @@ export function XCheeseStaking({
                     <span className="text-muted-foreground font-medium">xCHEESE</span>
                   </div>
                 </div>
+                {stakeAmountNum > 0 && (
+                  <p className="text-xs text-muted-foreground text-center">
+                    1% fee ({(stakeAmountNum * 0.01).toFixed(4)} CHEESE) goes to backing
+                  </p>
+                )}
               </div>
               
               <div className="p-4 rounded-xl bg-primary/5 border border-primary/10">
