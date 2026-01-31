@@ -129,14 +129,9 @@ const XCheese = () => {
                   <div className="p-3 rounded-xl bg-primary/20 border border-primary/30 shadow-glow-sm">
                     <TrendingUp className="h-6 w-6 text-primary" />
                   </div>
-                  <div>
-                    <h3 className="font-display font-semibold text-lg">
-                      Increase Backing for Everyone
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      Claims WAX vote rewards → Buys CHEESE on Alcor → Adds to backing
-                    </p>
-                  </div>
+                  <h3 className="font-display font-semibold text-lg">
+                    Increase Backing for Everyone
+                  </h3>
                 </div>
                 
                 <Button
