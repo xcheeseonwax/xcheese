@@ -22,11 +22,12 @@ export const XCHEESE_CONFIG = {
   liquidPercent: 30,
   instantUnstakePenaltyPercent: 25, // 25% penalty for instant unstake
   
-  // RPC endpoints
+  // RPC endpoints (CORS-friendly)
   rpcEndpoints: [
-    'https://wax.greymass.com',
-    'https://api.waxsweden.org',
     'https://wax.pink.gg',
+    'https://api.waxsweden.org',
+    'https://wax.greymass.com',
+    'https://wax.eosrio.io',
   ],
 };
 
@@ -440,34 +441,42 @@ export interface VoterInfo {
 }
 
 export async function fetchVoterInfo(
-  account: string,
-  rpcUrl: string = XCHEESE_CONFIG.rpcEndpoints[0]
+  account: string
 ): Promise<VoterInfo | null> {
-  try {
-    const response = await fetch(`${rpcUrl}/v1/chain/get_table_rows`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        code: 'eosio',
-        scope: 'eosio',
-        table: 'voters',
-        lower_bound: account,
-        upper_bound: account,
-        limit: 1,
-        json: true,
-      }),
-    });
-    
-    const data = await response.json();
-    
-    if (data.rows && data.rows.length > 0 && data.rows[0].owner === account) {
-      return data.rows[0] as VoterInfo;
+  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
+  
+  for (const rpcUrl of endpoints) {
+    try {
+      const response = await fetch(`${rpcUrl}/v1/chain/get_table_rows`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: 'eosio',
+          scope: 'eosio',
+          table: 'voters',
+          lower_bound: account,
+          upper_bound: account,
+          limit: 1,
+          json: true,
+        }),
+      });
+      
+      if (!response.ok) continue;
+      
+      const data = await response.json();
+      
+      if (data.rows && data.rows.length > 0 && data.rows[0].owner === account) {
+        return data.rows[0] as VoterInfo;
+      }
+      return null;
+    } catch (error) {
+      console.warn(`Failed to fetch voter info from ${rpcUrl}:`, error);
+      continue;
     }
-    return null;
-  } catch (error) {
-    console.error('Failed to fetch voter info:', error);
-    return null;
   }
+  
+  console.error('Failed to fetch voter info from all endpoints');
+  return null;
 }
 
 export function canClaimVoteRewards(voterInfo: VoterInfo | null): boolean {
