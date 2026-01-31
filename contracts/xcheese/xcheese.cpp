@@ -17,17 +17,8 @@ namespace xcheese {
         cfg.alcor_pool_id = alcor_pool_id;
         config.set(cfg, get_self());
         
-        // Initialize token stats for XCHEESE
-        stats_table stats(get_self(), XCHEESE_SYMBOL.code().raw());
-        auto stat_itr = stats.find(XCHEESE_SYMBOL.code().raw());
-        
-        if (stat_itr == stats.end()) {
-            stats.emplace(get_self(), [&](auto& s) {
-                s.supply = asset(0, XCHEESE_SYMBOL);
-                s.max_supply = asset(1000000000000000, XCHEESE_SYMBOL); // 100 billion max
-                s.issuer = get_self();
-            });
-        }
+        // NOTE: Token is now managed by xcheestoken contract
+        // Run: cleos push action xcheestoken create '["xcheeseliqst", "100000000000.0000 XCHEESE"]' -p xcheestoken@active
     }
 
     // ============================================
@@ -46,7 +37,7 @@ namespace xcheese {
         auto cfg = config.get();
         
         if (memo == "stake") {
-            // Mint xCHEESE to sender
+            // Calculate xCHEESE to mint based on current ratio
             asset xcheese_to_mint = calculate_xcheese_for_cheese(quantity, cfg);
             check(xcheese_to_mint.amount > 0, "Amount too small to stake");
             
@@ -65,8 +56,8 @@ namespace xcheese {
             
             config.set(cfg, get_self());
             
-            // Mint xCHEESE to user
-            mint_xcheese(from, xcheese_to_mint);
+            // Issue xCHEESE to user via token contract
+            issue_xcheese(from, xcheese_to_mint);
             
             // Stake 70% to cheesecheese
             if (faucet_amount.amount > 0) {
@@ -80,6 +71,99 @@ namespace xcheese {
         }
     }
 
+    void xcheese_contract::on_xcheese_transfer(name from, name to, asset quantity, string memo) {
+        // Only process incoming xCHEESE transfers
+        if (to != get_self() || from == get_self()) return;
+        
+        check(quantity.symbol == XCHEESE_SYMBOL, "Invalid token symbol");
+        check(quantity.amount > 0, "Amount must be positive");
+        
+        config_table config(get_self(), get_self().value);
+        check(config.exists(), "Contract not initialized");
+        auto cfg = config.get();
+        
+        if (memo == "unstake") {
+            // Standard 72h cooldown unstake
+            asset cheese_owed = calculate_cheese_for_xcheese(quantity, cfg);
+            check(cheese_owed.amount > 0, "Amount too small to unstake");
+            
+            // Record unstake for user
+            uint32_t now = current_time_point().sec_since_epoch();
+            uint32_t available = now + COOLDOWN_SECONDS;
+            
+            unstakes_table unstakes(get_self(), from.value);
+            unstakes.emplace(get_self(), [&](auto& u) {
+                u.id = unstakes.available_primary_key();
+                u.xcheese_burned = quantity;
+                u.cheese_owed = cheese_owed;
+                u.request_time = now;
+                u.available_time = available;
+            });
+            
+            // Update state
+            cfg.xcheese_supply -= quantity;
+            cfg.cheese_backing -= cheese_owed;
+            cfg.pending_unstake_total += cheese_owed;
+            
+            // Retire the xCHEESE tokens
+            retire_xcheese(quantity);
+            
+            // Check if we need emergency unstake from faucet
+            if (cfg.liquid_reserve < cfg.pending_unstake_total && !cfg.emergency_unstake_pending) {
+                asset needed = cfg.pending_unstake_total - cfg.liquid_reserve;
+                asset to_unstake = std::min(needed, cfg.staked_to_faucet);
+                
+                if (to_unstake.amount > 0) {
+                    unstake_from_faucet(to_unstake);
+                    cfg.emergency_unstake_pending = true;
+                    cfg.emergency_unstake_time = now;
+                    cfg.staked_to_faucet -= to_unstake;
+                }
+            }
+            
+            config.set(cfg, get_self());
+            
+        } else if (memo == "instantunstake") {
+            // Instant unstake with 25% penalty
+            asset full_cheese_value = calculate_cheese_for_xcheese(quantity, cfg);
+            check(full_cheese_value.amount > 0, "Amount too small to unstake");
+            
+            // Check if liquid reserve can cover the full value
+            check(cfg.liquid_reserve >= full_cheese_value, 
+                  "Insufficient liquid reserve for instant unstake - use memo 'unstake' instead");
+            
+            // Calculate 25% penalty
+            int64_t penalty_amount = (full_cheese_value.amount * INSTANT_UNSTAKE_PENALTY_PERCENT) / 100;
+            int64_t user_receives = full_cheese_value.amount - penalty_amount;
+            
+            asset user_payout = asset(user_receives, CHEESE_SYMBOL);
+            
+            // Retire the xCHEESE tokens
+            retire_xcheese(quantity);
+            
+            // Update state:
+            // - Reduce xcheese_supply by burned amount
+            // - Reduce cheese_backing ONLY by user_payout (penalty stays in backing)
+            // - Reduce liquid_reserve by user_payout only (penalty stays in liquid reserve)
+            cfg.xcheese_supply -= quantity;
+            cfg.cheese_backing -= user_payout;
+            cfg.liquid_reserve -= user_payout;
+            
+            config.set(cfg, get_self());
+            
+            // Transfer CHEESE to user (minus 25% penalty)
+            action(
+                permission_level{get_self(), "active"_n},
+                CHEESE_CONTRACT,
+                "transfer"_n,
+                std::make_tuple(get_self(), from, user_payout, 
+                              string("xCHEESE instant unstake (25% penalty applied)"))
+            ).send();
+        } else {
+            check(false, "Invalid memo. Use 'unstake' for 72h cooldown or 'instantunstake' for 25% penalty");
+        }
+    }
+
     void xcheese_contract::on_wax_transfer(name from, name to, asset quantity, string memo) {
         // Only process incoming WAX (likely from vote rewards claim)
         if (to != get_self() || from == get_self()) return;
@@ -89,109 +173,47 @@ namespace xcheese {
     }
 
     // ============================================
-    // UNSTAKE FLOW
+    // CLAIM UNSTAKE
     // ============================================
 
-    void xcheese_contract::requestunstake(name user, asset xcheese_amount) {
+    void xcheese_contract::claimunstake(name user, uint64_t unstake_id) {
         require_auth(user);
-        
-        check(xcheese_amount.symbol == XCHEESE_SYMBOL, "Invalid token symbol");
-        check(xcheese_amount.amount > 0, "Amount must be positive");
         
         config_table config(get_self(), get_self().value);
         check(config.exists(), "Contract not initialized");
         auto cfg = config.get();
-        
-        // Calculate CHEESE owed at current ratio
-        asset cheese_owed = calculate_cheese_for_xcheese(xcheese_amount, cfg);
-        check(cheese_owed.amount > 0, "Amount too small to unstake");
-        
-        // Burn user's xCHEESE
-        burn_xcheese(user, xcheese_amount);
-        
-        // Record unstake
-        uint32_t now = current_time_point().sec_since_epoch();
-        uint32_t available = now + COOLDOWN_SECONDS;
         
         unstakes_table unstakes(get_self(), user.value);
-        unstakes.emplace(user, [&](auto& u) {
-            u.id = unstakes.available_primary_key();
-            u.xcheese_burned = xcheese_amount;
-            u.cheese_owed = cheese_owed;
-            u.request_time = now;
-            u.available_time = available;
-        });
+        auto unstake_itr = unstakes.find(unstake_id);
+        check(unstake_itr != unstakes.end(), "Unstake record not found");
+        
+        uint32_t now = current_time_point().sec_since_epoch();
+        check(now >= unstake_itr->available_time, "Cooldown not elapsed (72 hours)");
+        
+        asset cheese_owed = unstake_itr->cheese_owed;
+        
+        check(cfg.liquid_reserve >= cheese_owed, "Insufficient liquidity - try processemerg");
         
         // Update state
-        cfg.xcheese_supply -= xcheese_amount;
-        cfg.cheese_backing -= cheese_owed;
-        cfg.pending_unstake_total += cheese_owed;
-        
-        // Check if we need emergency unstake from faucet
-        if (cfg.liquid_reserve < cfg.pending_unstake_total && !cfg.emergency_unstake_pending) {
-            // Need to unstake from cheesecheese
-            asset needed = cfg.pending_unstake_total - cfg.liquid_reserve;
-            asset to_unstake = std::min(needed, cfg.staked_to_faucet);
-            
-            if (to_unstake.amount > 0) {
-                unstake_from_faucet(to_unstake);
-                cfg.emergency_unstake_pending = true;
-                cfg.emergency_unstake_time = now;
-                cfg.staked_to_faucet -= to_unstake;
-            }
-        }
-        
-        config.set(cfg, get_self());
-    }
-
-    void xcheese_contract::instantunstake(name user, asset xcheese_amount) {
-        require_auth(user);
-        
-        check(xcheese_amount.symbol == XCHEESE_SYMBOL, "Invalid token symbol");
-        check(xcheese_amount.amount > 0, "Amount must be positive");
-        
-        config_table config(get_self(), get_self().value);
-        check(config.exists(), "Contract not initialized");
-        auto cfg = config.get();
-        
-        // Calculate full CHEESE value at current ratio
-        asset full_cheese_value = calculate_cheese_for_xcheese(xcheese_amount, cfg);
-        check(full_cheese_value.amount > 0, "Amount too small to unstake");
-        
-        // Check if liquid reserve can cover the full value
-        check(cfg.liquid_reserve >= full_cheese_value, 
-              "Insufficient liquid reserve for instant unstake - use requestunstake instead");
-        
-        // Calculate 25% penalty
-        int64_t penalty_amount = (full_cheese_value.amount * INSTANT_UNSTAKE_PENALTY_PERCENT) / 100;
-        int64_t user_receives = full_cheese_value.amount - penalty_amount;
-        
-        asset penalty = asset(penalty_amount, CHEESE_SYMBOL);
-        asset user_payout = asset(user_receives, CHEESE_SYMBOL);
-        
-        // Burn user's xCHEESE
-        burn_xcheese(user, xcheese_amount);
-        
-        // Update state:
-        // - Reduce xcheese_supply by burned amount
-        // - Reduce cheese_backing ONLY by user_payout (penalty stays in backing)
-        // - Reduce liquid_reserve by user_payout only (penalty stays in liquid reserve)
-        // - Net effect: penalty increases backing ratio for remaining holders
-        cfg.xcheese_supply -= xcheese_amount;
-        cfg.cheese_backing -= user_payout;  // Penalty remains, increasing backing ratio
-        cfg.liquid_reserve -= user_payout;  // Penalty stays in reserve
-        
+        cfg.liquid_reserve -= cheese_owed;
+        cfg.pending_unstake_total -= cheese_owed;
         config.set(cfg, get_self());
         
-        // Transfer CHEESE to user (minus 25% penalty)
+        // Remove unstake record
+        unstakes.erase(unstake_itr);
+        
+        // Transfer CHEESE to user
         action(
             permission_level{get_self(), "active"_n},
             CHEESE_CONTRACT,
             "transfer"_n,
-            std::make_tuple(get_self(), user, user_payout, 
-                          string("xCHEESE instant unstake (25% penalty applied)"))
+            std::make_tuple(get_self(), user, cheese_owed, string("xCHEESE unstake claim"))
         ).send();
     }
+
+    // ============================================
+    // EMERGENCY PROCESSING
+    // ============================================
 
     void xcheese_contract::processemerg() {
         // PUBLIC - anyone can call
@@ -233,41 +255,6 @@ namespace xcheese {
         cfg.emergency_unstake_time = 0;
         
         config.set(cfg, get_self());
-    }
-
-    void xcheese_contract::claimunstake(name user, uint64_t unstake_id) {
-        require_auth(user);
-        
-        config_table config(get_self(), get_self().value);
-        check(config.exists(), "Contract not initialized");
-        auto cfg = config.get();
-        
-        unstakes_table unstakes(get_self(), user.value);
-        auto unstake_itr = unstakes.find(unstake_id);
-        check(unstake_itr != unstakes.end(), "Unstake record not found");
-        
-        uint32_t now = current_time_point().sec_since_epoch();
-        check(now >= unstake_itr->available_time, "Cooldown not elapsed (72 hours)");
-        
-        asset cheese_owed = unstake_itr->cheese_owed;
-        
-        check(cfg.liquid_reserve >= cheese_owed, "Insufficient liquidity - try processemerg");
-        
-        // Update state
-        cfg.liquid_reserve -= cheese_owed;
-        cfg.pending_unstake_total -= cheese_owed;
-        config.set(cfg, get_self());
-        
-        // Remove unstake record
-        unstakes.erase(unstake_itr);
-        
-        // Transfer CHEESE to user
-        action(
-            permission_level{get_self(), "active"_n},
-            CHEESE_CONTRACT,
-            "transfer"_n,
-            std::make_tuple(get_self(), user, cheese_owed, string("xCHEESE unstake claim"))
-        ).send();
     }
 
     // ============================================
@@ -322,73 +309,35 @@ namespace xcheese {
     // HELPER FUNCTIONS
     // ============================================
 
-    void xcheese_contract::mint_xcheese(name to, asset amount) {
-        check(amount.symbol == XCHEESE_SYMBOL, "Invalid symbol for mint");
-        check(amount.amount > 0, "Cannot mint zero");
+    void xcheese_contract::issue_xcheese(name to, asset amount) {
+        check(amount.symbol == XCHEESE_SYMBOL, "Invalid symbol for issue");
+        check(amount.amount > 0, "Cannot issue zero");
         
-        // Update supply
-        stats_table stats(get_self(), XCHEESE_SYMBOL.code().raw());
-        auto stat_itr = stats.find(XCHEESE_SYMBOL.code().raw());
-        check(stat_itr != stats.end(), "Token not initialized");
-        
-        stats.modify(stat_itr, same_payer, [&](auto& s) {
-            s.supply += amount;
-        });
-        
-        // Add to user balance
-        add_balance(to, amount);
+        // Call token contract to issue xCHEESE to user
+        action(
+            permission_level{get_self(), "active"_n},
+            XCHEESE_TOKEN_CONTRACT,
+            "issue"_n,
+            std::make_tuple(to, amount, string("xCHEESE staking reward"))
+        ).send();
     }
 
-    void xcheese_contract::burn_xcheese(name from, asset amount) {
-        check(amount.symbol == XCHEESE_SYMBOL, "Invalid symbol for burn");
-        check(amount.amount > 0, "Cannot burn zero");
+    void xcheese_contract::retire_xcheese(asset amount) {
+        check(amount.symbol == XCHEESE_SYMBOL, "Invalid symbol for retire");
+        check(amount.amount > 0, "Cannot retire zero");
         
-        // Subtract from user balance
-        sub_balance(from, amount);
-        
-        // Update supply
-        stats_table stats(get_self(), XCHEESE_SYMBOL.code().raw());
-        auto stat_itr = stats.find(XCHEESE_SYMBOL.code().raw());
-        check(stat_itr != stats.end(), "Token not initialized");
-        
-        stats.modify(stat_itr, same_payer, [&](auto& s) {
-            s.supply -= amount;
-        });
-    }
-
-    void xcheese_contract::add_balance(name owner, asset value) {
-        accounts_table accounts(get_self(), owner.value);
-        auto acct_itr = accounts.find(value.symbol.code().raw());
-        
-        if (acct_itr == accounts.end()) {
-            accounts.emplace(get_self(), [&](auto& a) {
-                a.balance = value;
-            });
-        } else {
-            accounts.modify(acct_itr, same_payer, [&](auto& a) {
-                a.balance += value;
-            });
-        }
-    }
-
-    void xcheese_contract::sub_balance(name owner, asset value) {
-        accounts_table accounts(get_self(), owner.value);
-        auto acct_itr = accounts.find(value.symbol.code().raw());
-        
-        check(acct_itr != accounts.end(), "No balance found");
-        check(acct_itr->balance.amount >= value.amount, "Insufficient balance");
-        
-        if (acct_itr->balance.amount == value.amount) {
-            accounts.erase(acct_itr);
-        } else {
-            accounts.modify(acct_itr, same_payer, [&](auto& a) {
-                a.balance -= value;
-            });
-        }
+        // xCHEESE is already in our contract (transferred by user)
+        // Call token contract to retire from our balance
+        action(
+            permission_level{get_self(), "active"_n},
+            XCHEESE_TOKEN_CONTRACT,
+            "retire"_n,
+            std::make_tuple(amount, string("xCHEESE unstake burn"))
+        ).send();
     }
 
     asset xcheese_contract::get_wax_balance() {
-        accounts_table accounts(WAX_CONTRACT, get_self().value);
+        ext_accounts_table accounts(WAX_CONTRACT, get_self().value);
         auto acct_itr = accounts.find(WAX_SYMBOL.code().raw());
         
         if (acct_itr == accounts.end()) {
@@ -396,7 +345,6 @@ namespace xcheese {
         }
         return acct_itr->balance;
     }
-
 
     void xcheese_contract::stake_to_faucet(asset amount) {
         action(

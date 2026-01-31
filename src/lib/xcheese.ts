@@ -6,10 +6,13 @@
 // ============================================
 
 export const XCHEESE_CONFIG = {
-  // Contract account
+  // Staking contract account
   contractAccount: 'xcheeseliqst',
   
-  // Token contracts
+  // xCHEESE token contract (separate standard eosio.token)
+  tokenContract: 'xcheestoken',
+  
+  // Other token contracts
   cheeseContract: 'cheeseburger',
   waxContract: 'eosio.token',
   
@@ -296,7 +299,8 @@ export async function fetchXCheeseBalance(account: string): Promise<number> {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            code: XCHEESE_CONFIG.contractAccount,
+            // Query from token contract (xcheestoken) instead of staking contract
+            code: XCHEESE_CONFIG.tokenContract,
             scope: account,
             table: 'accounts',
             limit: 1,
@@ -396,32 +400,44 @@ export function buildStakeAction(
   };
 }
 
+/**
+ * Build action to request unstake (72h cooldown)
+ * User transfers xCHEESE to staking contract with memo "unstake"
+ */
 export function buildRequestUnstakeAction(
   user: string,
   xcheeseAmount: number
 ): WaxAction {
   return {
-    account: XCHEESE_CONFIG.contractAccount,
-    name: 'requestunstake',
+    account: XCHEESE_CONFIG.tokenContract,
+    name: 'transfer',
     authorization: [{ actor: user, permission: 'active' }],
     data: {
-      user,
-      xcheese_amount: formatAsset(xcheeseAmount, 'XCHEESE', 4),
+      from: user,
+      to: XCHEESE_CONFIG.contractAccount,
+      quantity: formatAsset(xcheeseAmount, 'XCHEESE', 4),
+      memo: 'unstake',
     },
   };
 }
 
+/**
+ * Build action for instant unstake (25% penalty)
+ * User transfers xCHEESE to staking contract with memo "instantunstake"
+ */
 export function buildInstantUnstakeAction(
   user: string,
   xcheeseAmount: number
 ): WaxAction {
   return {
-    account: XCHEESE_CONFIG.contractAccount,
-    name: 'instantunstake',
+    account: XCHEESE_CONFIG.tokenContract,
+    name: 'transfer',
     authorization: [{ actor: user, permission: 'active' }],
     data: {
-      user,
-      xcheese_amount: formatAsset(xcheeseAmount, 'XCHEESE', 4),
+      from: user,
+      to: XCHEESE_CONFIG.contractAccount,
+      quantity: formatAsset(xcheeseAmount, 'XCHEESE', 4),
+      memo: 'instantunstake',
     },
   };
 }
