@@ -1,158 +1,170 @@
 
 
-## Fix RPC Timeouts and Add Robust Endpoint Fallbacks
+## Separate xCHEESE Token Contract from Staking Contract
 
-### Problem Identified
+### Overview
 
-The page fails to load stats because:
-1. **No timeout on fetch requests** - `wax.pink.gg` is timing out (as seen in console: `ERR_TIMED_OUT`)
-2. Without a timeout, the browser waits ~30+ seconds before failing, making fallback logic useless
-3. Some fetch functions (`fetchXCheeseBalance`, `fetchCheeseBalance`, `fetchUserUnstakes`) still only try the first endpoint
+Refactor the architecture to use two separate contracts:
+1. **`xcheestoken`** - Standard eosio.token for xCHEESE (tradeable on DEXs)
+2. **`xcheeseliqst`** - Liquid staking protocol (issues/retires via token contract)
 
-### Solution
+This makes xCHEESE fully transferable and tradeable on Alcor and other WAX DEXs.
 
-Add a timeout wrapper to all RPC fetch calls (5 seconds) so the fallback endpoints are tried quickly when the primary fails.
+### Architecture Comparison
+
+| Aspect | Current (Single Contract) | New (Separated) |
+|--------|---------------------------|-----------------|
+| xCHEESE transfers | Not possible | Full eosio.token support |
+| DEX trading | Not possible | Tradeable on Alcor |
+| Contract complexity | All-in-one | Clear separation of concerns |
+| Token issuance | Internal functions | Inline actions to token contract |
+
+### New File Structure
+
+```text
+contracts/
+├── xcheestoken/          # NEW - Token contract
+│   ├── xcheestoken.hpp
+│   ├── xcheestoken.cpp
+│   └── Makefile
+└── xcheese/              # MODIFIED - Staking only
+    ├── xcheese.hpp
+    ├── xcheese.cpp
+    └── Makefile
+```
 
 ### Summary of Changes
 
-| File | Change |
-|------|--------|
-| `src/lib/xcheese.ts` | Add `fetchWithTimeout` helper, update all table fetcher functions to use timeouts and endpoint fallback |
+| File | Action | Description |
+|------|--------|-------------|
+| `contracts/xcheestoken/xcheestoken.hpp` | Create | Standard eosio.token header for xCHEESE |
+| `contracts/xcheestoken/xcheestoken.cpp` | Create | Token implementation with create, issue, retire, transfer |
+| `contracts/xcheestoken/Makefile` | Create | Build configuration for token contract |
+| `contracts/xcheese/xcheese.hpp` | Modify | Remove internal token tables, add token contract reference |
+| `contracts/xcheese/xcheese.cpp` | Modify | Replace mint/burn with inline actions to token contract |
+| `src/lib/xcheese.ts` | Modify | Add token contract account, update balance fetcher |
 
 ---
 
 ### Technical Details
 
-#### 1. Add timeout helper function (new, around line 190)
+#### 1. New Token Contract (`xcheestoken`)
 
-```typescript
-// Fetch with timeout wrapper
-async function fetchWithTimeout(
-  url: string, 
-  options: RequestInit, 
-  timeoutMs: number = 5000
-): Promise<Response> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  
-  try {
-    const response = await fetch(url, {
-      ...options,
-      signal: controller.signal,
-    });
-    return response;
-  } finally {
-    clearTimeout(timeoutId);
-  }
+Standard eosio.token implementation with:
+
+```cpp
+// xcheestoken.hpp
+class [[eosio::contract("xcheestoken")]] xcheestoken : public contract {
+public:
+    // Standard token actions
+    [[eosio::action]] void create(name issuer, asset maximum_supply);
+    [[eosio::action]] void issue(name to, asset quantity, string memo);
+    [[eosio::action]] void retire(asset quantity, string memo);
+    [[eosio::action]] void transfer(name from, name to, asset quantity, string memo);
+    [[eosio::action]] void open(name owner, symbol symbol, name ram_payer);
+    [[eosio::action]] void close(name owner, symbol symbol);
+    
+    // Standard tables: accounts, stat
+};
+```
+
+**Deployment**: Deploy to `xcheestoken` account with `xcheeseliqst` as the issuer.
+
+#### 2. Modified Staking Contract (`xcheeseliqst`)
+
+Remove embedded token logic and use inline actions:
+
+```cpp
+// In xcheese.hpp - Add token contract constant
+static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheestoken"_n;
+
+// Remove these internal tables/functions:
+// - accounts_table (now in token contract)
+// - stats_table (now in token contract)
+// - mint_xcheese(), burn_xcheese()
+// - add_balance(), sub_balance()
+```
+
+```cpp
+// In xcheese.cpp - Replace mint with issue action
+void xcheese_contract::issue_xcheese(name to, asset amount) {
+    action(
+        permission_level{get_self(), "active"_n},
+        XCHEESE_TOKEN_CONTRACT,
+        "issue"_n,
+        std::make_tuple(to, amount, string("xCHEESE staking reward"))
+    ).send();
+}
+
+// Replace burn with retire action (requires transfer first)
+void xcheese_contract::retire_xcheese(name from, asset amount) {
+    // Token contract retire action burns from issuer's balance
+    action(
+        permission_level{get_self(), "active"_n},
+        XCHEESE_TOKEN_CONTRACT,
+        "retire"_n,
+        std::make_tuple(amount, string("xCHEESE unstake burn"))
+    ).send();
 }
 ```
 
-#### 2. Update `fetchXCheeseConfig` (lines 194-227)
+**Unstaking Flow Change**: Users must now transfer xCHEESE to the staking contract before it can be retired:
 
-Replace `fetch` with `fetchWithTimeout`:
+```cpp
+// Handle incoming xCHEESE for unstaking
+[[eosio::on_notify("xcheestoken::transfer")]]
+void on_xcheese_transfer(name from, name to, asset quantity, string memo);
+```
+
+#### 3. Frontend Updates (`src/lib/xcheese.ts`)
 
 ```typescript
-export async function fetchXCheeseConfig(): Promise<XCheeseConfig | null> {
-  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
-  
-  for (const rpcUrl of endpoints) {
-    try {
-      const response = await fetchWithTimeout(
-        `${rpcUrl}/v1/chain/get_table_rows`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            code: XCHEESE_CONFIG.contractAccount,
-            scope: XCHEESE_CONFIG.contractAccount,
-            table: 'config',
-            limit: 1,
-            json: true,
-          }),
-        },
-        5000
-      );
-      
-      if (!response.ok) continue;
-      
-      const data = await response.json();
-      
-      if (data.rows && data.rows.length > 0) {
-        return data.rows[0] as XCheeseConfig;
-      }
-      return null;
-    } catch (error) {
-      console.warn(`Failed to fetch xCHEESE config from ${rpcUrl}:`, error);
-      continue;
+export const XCHEESE_CONFIG = {
+  contractAccount: 'xcheeseliqst',      // Staking contract
+  tokenContract: 'xcheestoken',          // NEW - Token contract
+  cheeseContract: 'cheeseburger',
+  // ... rest unchanged
+};
+
+// Update fetchXCheeseBalance to query token contract
+export async function fetchXCheeseBalance(account: string): Promise<number> {
+  // Query from xcheestoken instead of xcheeseliqst
+  const response = await fetchWithTimeout(
+    `${rpcUrl}/v1/chain/get_table_rows`,
+    {
+      code: XCHEESE_CONFIG.tokenContract,  // Changed
+      scope: account,
+      table: 'accounts',
+      // ...
     }
-  }
-  
-  console.error('Failed to fetch xCHEESE config from all endpoints');
-  return null;
+  );
 }
 ```
-
-#### 3. Update `fetchUserUnstakes` (lines 229-252)
-
-Add endpoint fallback loop and timeout:
-
-```typescript
-export async function fetchUserUnstakes(account: string): Promise<UnstakeRecord[]> {
-  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
-  
-  for (const rpcUrl of endpoints) {
-    try {
-      const response = await fetchWithTimeout(
-        `${rpcUrl}/v1/chain/get_table_rows`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            code: XCHEESE_CONFIG.contractAccount,
-            scope: account,
-            table: 'unstakes',
-            limit: 100,
-            json: true,
-          }),
-        },
-        5000
-      );
-      
-      if (!response.ok) continue;
-      
-      const data = await response.json();
-      return (data.rows || []) as UnstakeRecord[];
-    } catch (error) {
-      console.warn(`Failed to fetch unstakes from ${rpcUrl}:`, error);
-      continue;
-    }
-  }
-  
-  console.error('Failed to fetch user unstakes from all endpoints');
-  return [];
-}
-```
-
-#### 4. Update `fetchXCheeseBalance` (lines 254-281)
-
-Add endpoint fallback loop and timeout.
-
-#### 5. Update `fetchCheeseBalance` (lines 283-315)
-
-Add endpoint fallback loop and timeout.
-
-#### 6. Update `fetchVoterInfo` (lines 454-491)
-
-Add timeout to existing fallback logic.
 
 ---
 
-### Why This Fixes The Issue
+### Deployment Sequence
 
-| Before | After |
-|--------|-------|
-| Requests hang for 30+ seconds before timing out | Requests timeout after 5 seconds |
-| Only 2 functions have fallback logic | All table fetchers have fallback logic |
-| Stats never load when first endpoint is down | Stats load from working endpoint within seconds |
-| Vote timer stuck on "Loading..." | Timer displays correctly |
+1. Deploy `xcheestoken` to a new WAX account
+2. Call `xcheestoken::create` with `xcheeseliqst` as issuer
+3. Deploy updated `xcheeseliqst` contract
+4. Grant `eosio.code` permission for staking contract to issue/retire tokens
+5. Update frontend `tokenContract` config
+
+---
+
+### User Flow Changes
+
+**Staking** (unchanged for user):
+- User sends CHEESE to `xcheeseliqst` with memo "stake"
+- Contract issues xCHEESE to user via token contract
+
+**Unstaking** (new step for user):
+- User transfers xCHEESE to `xcheeseliqst` with memo "unstake" 
+- Contract retires xCHEESE and starts 72h cooldown
+- User claims CHEESE after cooldown
+
+**Trading** (new capability):
+- Users can now transfer xCHEESE to any account
+- xCHEESE can be listed and traded on Alcor DEX
 
