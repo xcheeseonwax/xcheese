@@ -58,6 +58,12 @@ export function XCheeseStaking({
   const xcheesePreview = calculateXCheeseForCheese(stakeAmountNum, stats.config);
   const cheesePreview = calculateCheeseForXCheese(unstakeAmountNum, stats.config);
   
+  // Validation for minimum amounts
+  const isValidStakeAmount = stakeAmountNum >= XCHEESE_CONFIG.minDeposit;
+  const isValidUnstakeAmount = unstakeAmountNum >= XCHEESE_CONFIG.minUnstake;
+  const showStakeMinWarning = stakeAmountNum > 0 && !isValidStakeAmount;
+  const showUnstakeMinWarning = unstakeAmountNum > 0 && !isValidUnstakeAmount;
+  
   // Instant unstake calculations
   const instantUnstakeResult = calculateInstantUnstakeReceive(unstakeAmountNum, stats.config);
   const canDoInstantUnstake = canInstantUnstake(unstakeAmountNum, stats.config) && unstakeAmountNum > 0;
@@ -163,6 +169,11 @@ export function XCheeseStaking({
                     1% fee ({(stakeAmountNum * 0.01).toFixed(4)} CHEESE) goes to backing
                   </p>
                 )}
+                {showStakeMinWarning && (
+                  <p className="text-xs text-destructive text-center">
+                    Minimum deposit is {XCHEESE_CONFIG.minDeposit} CHEESE
+                  </p>
+                )}
               </div>
               
               <div className="p-4 rounded-xl bg-primary/5 border border-primary/10">
@@ -184,7 +195,7 @@ export function XCheeseStaking({
                 size="lg"
                 className="w-full"
                 onClick={handleStake}
-                disabled={isStaking || stakeAmountNum <= 0 || stakeAmountNum > balances.cheeseBalance || !account}
+                disabled={isStaking || !isValidStakeAmount || stakeAmountNum > balances.cheeseBalance || !account}
               >
                 {!account ? (
                   <>
@@ -247,6 +258,11 @@ export function XCheeseStaking({
                     <span className="text-muted-foreground font-medium">CHEESE</span>
                   </div>
                 </div>
+                {showUnstakeMinWarning && (
+                  <p className="text-xs text-destructive text-center">
+                    Minimum unstake is {XCHEESE_CONFIG.minUnstake} xCHEESE
+                  </p>
+                )}
               </div>
               
               {/* Two unstake options */}
@@ -293,7 +309,7 @@ export function XCheeseStaking({
                     size="lg"
                     className={`w-full ${canDoInstantUnstake ? 'bg-success hover:bg-success/90 text-success-foreground' : ''}`}
                     onClick={handleInstantUnstake}
-                    disabled={isInstantUnstaking || !canDoInstantUnstake || unstakeAmountNum > balances.xcheeseBalance || !account}
+                    disabled={isInstantUnstaking || !canDoInstantUnstake || !isValidUnstakeAmount || unstakeAmountNum > balances.xcheeseBalance || !account}
                   >
                     {!account ? (
                       <>
@@ -338,7 +354,7 @@ export function XCheeseStaking({
                     size="lg"
                     className="w-full border-border/50 hover:border-primary/50 hover:bg-primary/5"
                     onClick={handleRequestUnstake}
-                    disabled={isUnstaking || unstakeAmountNum <= 0 || unstakeAmountNum > balances.xcheeseBalance || !account}
+                    disabled={isUnstaking || !isValidUnstakeAmount || unstakeAmountNum > balances.xcheeseBalance || !account}
                   >
                     {!account ? (
                       <>
