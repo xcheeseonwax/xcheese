@@ -26,6 +26,10 @@ export const XCHEESE_CONFIG = {
   instantUnstakePenaltyPercent: 25, // 25% penalty for instant unstake
   depositFeePercent: 1, // 1% deposit fee goes to backing
   
+  // Minimum amounts (prevent dust attacks - matches smart contract)
+  minDeposit: 1.0,    // 1.0000 CHEESE minimum
+  minUnstake: 1.0,    // 1.0000 xCHEESE minimum
+  
   // RPC endpoints (CORS-friendly)
   rpcEndpoints: [
     'https://wax.pink.gg',

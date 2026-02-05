@@ -29,6 +29,9 @@ namespace xcheese {
         // Only process incoming transfers
         if (to != get_self() || from == get_self()) return;
         
+        // Validate memo length (prevent RAM abuse)
+        check(memo.size() <= MAX_MEMO_LENGTH, "Memo exceeds 256 bytes");
+        
         check(quantity.symbol == CHEESE_SYMBOL, "Invalid token symbol");
         check(quantity.amount > 0, "Amount must be positive");
         
@@ -37,6 +40,10 @@ namespace xcheese {
         auto cfg = config.get();
         
         if (memo == "stake") {
+            // Enforce minimum deposit (prevent dust attacks)
+            check(quantity.amount >= MIN_DEPOSIT_AMOUNT, 
+                  "Minimum deposit is 1.0000 CHEESE");
+            
             // Calculate 1% deposit fee
             int64_t fee_amount = (quantity.amount * DEPOSIT_FEE_PERCENT) / 100;
             int64_t user_amount = quantity.amount - fee_amount;
@@ -46,7 +53,7 @@ namespace xcheese {
             // Calculate xCHEESE based on user's portion (99%)
             // Fee stays in backing, boosting ratio for existing holders
             asset xcheese_to_mint = calculate_xcheese_for_cheese(user_deposit, cfg);
-            check(xcheese_to_mint.amount > 0, "Amount too small to stake");
+            check(xcheese_to_mint.amount > 0, "Output too small after fees");
             
             // Split user's portion: 70% to faucet, 30% to liquid reserve
             int64_t to_faucet = (user_amount * FAUCET_PERCENT) / 100;
@@ -85,6 +92,9 @@ namespace xcheese {
         // Only process incoming xCHEESE transfers
         if (to != get_self() || from == get_self()) return;
         
+        // Validate memo length (prevent RAM abuse)
+        check(memo.size() <= MAX_MEMO_LENGTH, "Memo exceeds 256 bytes");
+        
         check(quantity.symbol == XCHEESE_SYMBOL, "Invalid token symbol");
         check(quantity.amount > 0, "Amount must be positive");
         
@@ -93,9 +103,13 @@ namespace xcheese {
         auto cfg = config.get();
         
         if (memo == "unstake") {
+            // Enforce minimum unstake (prevent dust attacks)
+            check(quantity.amount >= MIN_UNSTAKE_AMOUNT, 
+                  "Minimum unstake is 1.0000 xCHEESE");
+            
             // Standard 72h cooldown unstake
             asset cheese_owed = calculate_cheese_for_xcheese(quantity, cfg);
-            check(cheese_owed.amount > 0, "Amount too small to unstake");
+            check(cheese_owed.amount > 0, "Withdrawal amount too small");
             
             // Record unstake for user
             uint32_t now = current_time_point().sec_since_epoch();
@@ -134,6 +148,10 @@ namespace xcheese {
             config.set(cfg, get_self());
             
         } else if (memo == "instantunstake") {
+            // Enforce minimum unstake (prevent dust attacks)
+            check(quantity.amount >= MIN_UNSTAKE_AMOUNT, 
+                  "Minimum unstake is 1.0000 xCHEESE");
+            
             // Instant unstake with 25% penalty
             asset full_cheese_value = calculate_cheese_for_xcheese(quantity, cfg);
             check(full_cheese_value.amount > 0, "Amount too small to unstake");
@@ -147,6 +165,9 @@ namespace xcheese {
             int64_t user_receives = full_cheese_value.amount - penalty_amount;
             
             asset user_payout = asset(user_receives, CHEESE_SYMBOL);
+            
+            // Validate output after penalty
+            check(user_payout.amount > 0, "Payout too small after penalty");
             
             // Retire the xCHEESE tokens
             retire_xcheese(quantity);

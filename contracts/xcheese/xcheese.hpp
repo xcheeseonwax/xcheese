@@ -45,6 +45,13 @@ namespace xcheese {
     // xCHEESE token contract (separate standard eosio.token)
     static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheestoken"_n;
 
+    // Minimum amounts (prevent dust attacks and rounding exploits)
+    static constexpr int64_t MIN_DEPOSIT_AMOUNT = 10000;  // 1.0000 CHEESE
+    static constexpr int64_t MIN_UNSTAKE_AMOUNT = 10000;  // 1.0000 xCHEESE
+    
+    // Memo length limit (prevent RAM abuse)
+    static constexpr uint32_t MAX_MEMO_LENGTH = 256;
+
     // ============================================
     // TABLE STRUCTURES
     // ============================================
