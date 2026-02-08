@@ -1,140 +1,76 @@
 
-## Security Improvements from xSOV Reference
 
-After analyzing the xSOV contract that has been running securely on EOS for years, I've identified several security patterns we can adopt to strengthen xCHEESE.
+## Add 1% Unstake Exit Fee + Reduce Instant Unstake Penalty to 14%
 
-### Comparison Summary
+All unstakes (both standard 72h and instant) will now have a 1% exit fee that stays in the backing, boosting the exchange rate for remaining holders. The instant unstake penalty is reduced from 25% to 14%, so combined with the 1% exit fee, instant unstake users lose exactly 15% total.
 
-| Security Pattern | xSOV | xCHEESE Current | Action |
-|-----------------|------|-----------------|--------|
-| Minimum deposit | 1 SOV (10000 units) | None | Add |
-| Minimum unstake | 1 XSOV (10000 units) | None | Add |
-| Zero-output check | Yes | No | Add |
-| Explicit refill memo | Yes | Implicit | Optional |
-| 1% deposit fee | Yes | Yes | Already done |
-| int128 for math | No (uses long double) | Yes | Keep ours |
-| Memo length check | Yes (256 bytes) | No | Add |
+### Fee Math Summary
 
-### Recommended Changes
+| Unstake Type | Before | After |
+|---|---|---|
+| Standard (72h) | 0% fee | 1% exit fee |
+| Instant | 25% penalty | 14% penalty + 1% exit fee = 15% total |
 
-| File | Change | Security Benefit |
-|------|--------|------------------|
-| `contracts/xcheese/xcheese.hpp` | Add `MIN_DEPOSIT` and `MIN_UNSTAKE` constants | Prevents dust attacks |
-| `contracts/xcheese/xcheese.cpp` | Add minimum amount checks in transfer handlers | Prevents rounding exploits |
-| `contracts/xcheese/xcheese.cpp` | Add zero-output validation before transfers | Prevents failed transactions |
-| `contracts/xcheese/xcheese.cpp` | Add memo length validation (256 bytes max) | Prevents RAM abuse |
-| `src/lib/xcheese.ts` | Add minimum amounts to frontend validation | Better UX |
+### Files to Change
 
----
+**1. Smart Contract: `contracts/xcheese/xcheese.hpp`**
+- Change `INSTANT_UNSTAKE_PENALTY_PERCENT` from `25` to `14`
+- Add new constant: `UNSTAKE_FEE_PERCENT = 1`
+
+**2. Smart Contract: `contracts/xcheese/xcheese.cpp`**
+- **Standard unstake** (memo `"unstake"`, ~line 111): After calculating `cheese_owed`, apply 1% fee. Store `cheese_owed_after_fee` in the unstake record instead of `cheese_owed`. The fee amount stays in `cheese_backing` (never subtracted).
+- **Instant unstake** (memo `"instantunstake"`, ~line 156): Apply 1% exit fee first, then 14% penalty on the full value. The order: `full_value` -> `fee = full_value * 1%` -> `penalty = full_value * 14%` -> `user_receives = full_value - fee - penalty` (85% of full value). Both fee and penalty stay in backing.
+- Update transfer memo strings to reflect new percentages.
+
+**3. Frontend: `src/lib/xcheese.ts`**
+- Change `instantUnstakePenaltyPercent` from `25` to `14`
+- Add `unstakeFeePercent: 1` to `XCHEESE_CONFIG`
+- Update `calculateCheeseForXCheese` to apply the 1% exit fee (return 99% of the raw value)
+- Update `calculateInstantUnstakeReceive` to show fee + penalty separately: fee is 1%, penalty is 14%, user gets 85%
+
+**4. Frontend: `src/components/xcheese/XCheeseStaking.tsx`**
+- **Standard unstake preview**: Show the 1% exit fee deduction below the CHEESE receive preview (similar to how the deposit fee is shown on the stake tab)
+- **Instant unstake section**: Update badge from "-25% fee" to "-15% total". Show breakdown: 1% exit fee + 14% penalty. Update "Insufficient Liquidity" and other labels.
+
+**5. Frontend: `src/pages/XCheese.tsx`**
+- Update console log on line 44 from "25% penalty" to "15% total (1% fee + 14% penalty)"
+- Remove the "Increase Backing" card (lines 123-162), `useVoteRewardStatus` hook, `handleIncreaseBacking` handler, `isClaimingYield` state, and related imports
+- Update "Key Features" bullet about "Public increase backing action" to mention the 1% exit fee instead
+
+**6. Frontend: `src/pages/Index.tsx`**
+- Update "Triple Yield" card (Step 02) text — replace WAX vote rewards messaging with yield from faucet rewards, CHEESE donations, and entry/exit fees compounding
+
+**7. Delete: `src/hooks/useVoteRewardStatus.ts`**
+
+**8. Smart Contract cleanup: `contracts/xcheese/xcheese.cpp` and `xcheese.hpp`**
+- Remove `claimyield` action, `on_wax_transfer` handler, `get_wax_balance` helper
+- Remove `ALCOR_CONTRACT`, `WAX_CONTRACT`, `WAX_SYMBOL`, `SYSTEM_CONTRACT` constants
+- Remove `alcor_pool_id` from `config_s` and `init` action
+- Remove `buildClaimYieldAction` from `src/lib/xcheese.ts`
+- Remove `alcor_pool_id` from `XCheeseConfig` interface and `XCHEESE_CONFIG`
 
 ### Technical Details
 
-#### 1. Add Constants in `xcheese.hpp`
-
-```cpp
-// Minimum amounts (prevent dust attacks and rounding exploits)
-static constexpr int64_t MIN_DEPOSIT_AMOUNT = 10000;  // 1.0000 CHEESE
-static constexpr int64_t MIN_UNSTAKE_AMOUNT = 10000;  // 1.0000 xCHEESE
-
-// Memo length limit
-static constexpr uint32_t MAX_MEMO_LENGTH = 256;
+**Standard unstake fee calculation (contract):**
+```text
+cheese_owed = xcheese_in * (cheese_backing / xcheese_supply)
+fee = cheese_owed * 1 / 100
+cheese_after_fee = cheese_owed - fee
+// Store cheese_after_fee in unstake record
+// Subtract only cheese_after_fee from cheese_backing (fee stays)
+// pending_unstake_total += cheese_after_fee
 ```
 
-#### 2. Update `on_cheese_transfer` (Staking)
-
-Add at the start of the stake handler:
-
-```cpp
-if (memo == "stake") {
-    // New: Validate memo length
-    check(memo.size() <= MAX_MEMO_LENGTH, "Memo exceeds 256 bytes");
-    
-    // New: Enforce minimum deposit
-    check(quantity.amount >= MIN_DEPOSIT_AMOUNT, 
-          "Minimum deposit is 1.0000 CHEESE");
-    
-    // ... existing logic ...
-    
-    // New: Validate output before issuing
-    check(xcheese_to_mint.amount > 0, "Output too small after fees");
-}
+**Instant unstake fee calculation (contract):**
+```text
+full_value = xcheese_in * (cheese_backing / xcheese_supply)
+fee = full_value * 1 / 100
+penalty = full_value * 14 / 100
+user_receives = full_value - fee - penalty  // 85% of full_value
+// Subtract only user_receives from cheese_backing (fee + penalty stay)
 ```
 
-#### 3. Update `on_xcheese_transfer` (Unstaking)
+**Frontend preview functions:**
+- `calculateCheeseForXCheese` will return the amount after the 1% fee (what user actually receives for standard unstake)
+- `calculateInstantUnstakeReceive` will return `{ receive, fee, penalty, fullValue }` with the updated breakdown
 
-Add at the start of unstake handlers:
-
-```cpp
-if (memo == "unstake" || memo == "instantunstake") {
-    // New: Validate memo length
-    check(memo.size() <= MAX_MEMO_LENGTH, "Memo exceeds 256 bytes");
-    
-    // New: Enforce minimum unstake
-    check(quantity.amount >= MIN_UNSTAKE_AMOUNT, 
-          "Minimum unstake is 1.0000 xCHEESE");
-    
-    // ... existing logic ...
-}
-
-// For standard unstake
-if (memo == "unstake") {
-    asset cheese_owed = calculate_cheese_for_xcheese(quantity, cfg);
-    
-    // New: Validate output
-    check(cheese_owed.amount > 0, "Withdrawal amount too small");
-    
-    // ... existing logic ...
-}
-
-// For instant unstake
-if (memo == "instantunstake") {
-    // ... existing calculation ...
-    
-    // New: Validate output after penalty
-    check(user_payout.amount > 0, "Payout too small after penalty");
-    
-    // ... existing logic ...
-}
-```
-
-#### 4. Update Frontend Validation
-
-```typescript
-// In XCHEESE_CONFIG
-minDeposit: 1.0,       // 1.0000 CHEESE minimum
-minUnstake: 1.0,       // 1.0000 xCHEESE minimum
-
-// In XCheeseStaking.tsx
-const isValidStakeAmount = stakeAmountNum >= XCHEESE_CONFIG.minDeposit;
-const isValidUnstakeAmount = unstakeAmountNum >= XCHEESE_CONFIG.minUnstake;
-
-// Show warning if below minimum
-{stakeAmountNum > 0 && stakeAmountNum < XCHEESE_CONFIG.minDeposit && (
-  <p className="text-xs text-destructive text-center">
-    Minimum deposit is {XCHEESE_CONFIG.minDeposit} CHEESE
-  </p>
-)}
-```
-
----
-
-### Why These Matter
-
-1. **Minimum amounts**: Prevent attackers from exploiting integer division rounding by depositing tiny amounts repeatedly
-
-2. **Zero-output checks**: Prevent wasted transactions that would fail anyway, improving UX
-
-3. **Memo length limits**: Prevent RAM exhaustion attacks where attackers pass very long memos
-
-4. **Note on math precision**: xSOV uses `long double` for calculations which can lose precision. xCHEESE already uses `int128_t` which is safer for financial calculations - keep this approach
-
----
-
-### What We're NOT Adopting from xSOV
-
-| Pattern | Reason to Skip |
-|---------|----------------|
-| Single contract | Separated architecture better for DEX trading |
-| `long double` math | `int128_t` is more precise for assets |
-| `xtransfer` action | Not needed - standard `transfer` works fine |
-| Memo-based user routing in retire | Our `on_notify` pattern is cleaner |
