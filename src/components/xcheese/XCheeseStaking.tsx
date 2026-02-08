@@ -18,8 +18,7 @@ import {
   Clock, 
   TrendingUp,
   Wallet,
-  Bolt,
-  Check
+  Bolt
 } from 'lucide-react';
 
 interface XCheeseStakingProps {
@@ -245,7 +244,7 @@ export function XCheeseStaking({
               <div className="space-y-3">
                 {/* Standard Unstake Preview */}
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Receive CHEESE</span>
+                  <span className="text-muted-foreground">Receive CHEESE (after 1% exit fee)</span>
                   <span className="text-muted-foreground font-mono text-xs">
                     1:{stats.cheesePerXCheese.toFixed(4)}
                   </span>
@@ -258,6 +257,11 @@ export function XCheeseStaking({
                     <span className="text-muted-foreground font-medium">CHEESE</span>
                   </div>
                 </div>
+                {unstakeAmountNum > 0 && (
+                  <p className="text-xs text-muted-foreground text-center">
+                    1% exit fee ({(calculateCheeseForXCheese(unstakeAmountNum, stats.config) / 0.99 * 0.01).toFixed(4)} CHEESE) stays in backing
+                  </p>
+                )}
                 {showUnstakeMinWarning && (
                   <p className="text-xs text-destructive text-center">
                     Minimum unstake is {XCHEESE_CONFIG.minUnstake} xCHEESE
@@ -339,12 +343,11 @@ export function XCheeseStaking({
                       <div className="flex items-center gap-2">
                         <span className="font-semibold">Standard Unstake</span>
                         <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
-                          <Check className="w-3 h-3 inline mr-1" />
-                          No fee
+                          1% exit fee
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        72-hour cooldown. Receive full CHEESE value.
+                        72-hour cooldown. 1% exit fee stays in backing.
                       </p>
                     </div>
                   </div>
