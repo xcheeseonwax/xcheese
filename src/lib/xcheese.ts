@@ -470,6 +470,15 @@ export function buildClaimUnstakeAction(
   };
 }
 
+export function buildClaimYieldAction(user: string): WaxAction {
+  return {
+    account: XCHEESE_CONFIG.contractAccount,
+    name: 'claimyield',
+    authorization: [{ actor: user, permission: 'active' }],
+    data: {},
+  };
+}
+
 export function buildProcessEmergencyAction(user: string): WaxAction {
   return {
     account: XCHEESE_CONFIG.contractAccount,
@@ -501,4 +510,88 @@ export function getEstimatedAPY(): number {
   // Estimate based on faucet rewards, CHEESE donations, and entry/exit fees
   // This is a placeholder - real APY should be calculated from historical data
   return 12.0;
+}
+
+// ============================================
+// VOTE REWARD CLAIMABILITY
+// ============================================
+
+export interface VoterInfo {
+  owner: string;
+  proxy: string;
+  producers: string[];
+  staked: number;
+  last_stake: number;
+  last_vote_weight: string;
+  proxied_vote_weight: string;
+  is_proxy: number;
+  flags1: number;
+  reserved2: number;
+  reserved3: string;
+  unpaid_voteshare: string;
+  unpaid_voteshare_last_updated: string;
+  unpaid_voteshare_change_rate: string;
+}
+
+export async function fetchVoterInfo(
+  account: string
+): Promise<VoterInfo | null> {
+  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
+
+  for (const rpcUrl of endpoints) {
+    try {
+      const response = await fetchWithTimeout(
+        `${rpcUrl}/v1/chain/get_table_rows`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: 'eosio',
+            scope: 'eosio',
+            table: 'voters',
+            lower_bound: account,
+            upper_bound: account,
+            limit: 1,
+            json: true,
+          }),
+        },
+        5000
+      );
+
+      if (!response.ok) continue;
+
+      const data = await response.json();
+
+      if (data.rows && data.rows.length > 0 && data.rows[0].owner === account) {
+        return data.rows[0] as VoterInfo;
+      }
+      return null;
+    } catch (error) {
+      console.warn(`Failed to fetch voter info from ${rpcUrl}:`, error);
+      continue;
+    }
+  }
+
+  console.error('Failed to fetch voter info from all endpoints');
+  return null;
+}
+
+export function canClaimVoteRewards(voterInfo: VoterInfo | null): boolean {
+  if (!voterInfo || !voterInfo.unpaid_voteshare_last_updated) return false;
+  
+  const lastUpdate = new Date(voterInfo.unpaid_voteshare_last_updated + 'Z').getTime();
+  const cooldownEnd = lastUpdate + 86400000;
+  const now = Date.now();
+  
+  return now >= cooldownEnd;
+}
+
+export function getSecondsUntilVoteRewardsClaimable(voterInfo: VoterInfo | null): number {
+  if (!voterInfo || !voterInfo.unpaid_voteshare_last_updated) return 0;
+  
+  const lastUpdate = new Date(voterInfo.unpaid_voteshare_last_updated + 'Z').getTime();
+  const cooldownEnd = lastUpdate + 86400000;
+  const now = Date.now();
+  
+  return Math.max(0, Math.floor((cooldownEnd - now) / 1000));
 }

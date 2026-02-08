@@ -5,16 +5,24 @@ import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
 import { EmergencyStatus } from '@/components/xcheese/EmergencyStatus';
 import { useWallet } from '@/contexts/WalletContext';
-import { Sparkles } from 'lucide-react';
+import { useVoteRewardStatus } from '@/hooks/useVoteRewardStatus';
+import { formatCountdown } from '@/lib/xcheese';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Sparkles, TrendingUp, Clock } from 'lucide-react';
 
 const XCheese = () => {
   // Wallet integration
   const { account } = useWallet();
   
+  // Vote reward status for "Increase Backing" button
+  const voteRewardStatus = useVoteRewardStatus();
+  
   // Transaction states
   const [isStaking, setIsStaking] = useState(false);
   const [isUnstaking, setIsUnstaking] = useState(false);
   const [isInstantUnstaking, setIsInstantUnstaking] = useState(false);
+  const [isClaimingYield, setIsClaimingYield] = useState(false);
   const [isClaimingUnstakeId, setIsClaimingUnstakeId] = useState<number | null>(null);
   const [isProcessingEmergency, setIsProcessingEmergency] = useState(false);
 
@@ -41,6 +49,15 @@ const XCheese = () => {
     setIsClaimingUnstakeId(unstakeId);
     console.log('Claim unstake:', unstakeId);
     setTimeout(() => setIsClaimingUnstakeId(null), 2000);
+  };
+
+  const handleIncreaseBacking = async () => {
+    setIsClaimingYield(true);
+    console.log('Increase backing - WAX vote rewards → buy CHEESE → add to backing');
+    setTimeout(() => {
+      setIsClaimingYield(false);
+      voteRewardStatus.refetch();
+    }, 2000);
   };
 
   const handleProcessEmergency = async () => {
@@ -102,6 +119,47 @@ const XCheese = () => {
           
           {/* Stats */}
           <XCheeseStats />
+          
+          {/* Increase Backing Button */}
+          <Card className="max-w-2xl mx-auto bg-gradient-card border-primary/20 hover:border-primary/40 transition-all overflow-hidden relative">
+            <div className="absolute inset-0 bg-gradient-glow opacity-30" />
+            <CardContent className="pt-6 relative">
+              <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-primary/20 border border-primary/30 shadow-glow-sm">
+                    <TrendingUp className="h-6 w-6 text-primary" />
+                  </div>
+                  <h3 className="font-display font-semibold text-lg">
+                    Increase Backing for Everyone
+                  </h3>
+                </div>
+                
+                <Button
+                  variant="hero"
+                  size="lg"
+                  onClick={handleIncreaseBacking}
+                  disabled={isClaimingYield || !voteRewardStatus.canClaim || voteRewardStatus.isLoading}
+                  className="min-w-[180px]"
+                >
+                  {isClaimingYield ? (
+                    'Processing...'
+                  ) : voteRewardStatus.isLoading ? (
+                    'Loading...'
+                  ) : voteRewardStatus.canClaim ? (
+                    <>
+                      <TrendingUp className="h-5 w-5 mr-2" />
+                      Increase Backing
+                    </>
+                  ) : (
+                    <>
+                      <Clock className="h-5 w-5 mr-2" />
+                      {formatCountdown(voteRewardStatus.secondsUntilClaimable)}
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
           
           
           {/* Staking Interface */}
