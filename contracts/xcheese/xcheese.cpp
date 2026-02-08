@@ -6,7 +6,7 @@ namespace xcheese {
     // INITIALIZATION
     // ============================================
 
-    void xcheese_contract::init() {
+    void xcheese_contract::init(uint64_t alcor_pool_id) {
         require_auth(get_self());
         
         config_table config(get_self(), get_self().value);
@@ -14,6 +14,7 @@ namespace xcheese {
         check(!config.exists(), "Contract already initialized");
         
         config_s cfg;
+        cfg.alcor_pool_id = alcor_pool_id;
         config.set(cfg, get_self());
         
         // NOTE: Token is now managed by xcheestoken contract
@@ -201,6 +202,14 @@ namespace xcheese {
         }
     }
 
+    void xcheese_contract::on_wax_transfer(name from, name to, asset quantity, string memo) {
+        // Only process incoming WAX (likely from vote rewards claim)
+        if (to != get_self() || from == get_self()) return;
+        if (quantity.symbol != WAX_SYMBOL) return;
+        
+        // WAX will be swapped on next claimyield call
+    }
+
     // ============================================
     // CLAIM UNSTAKE
     // ============================================
@@ -287,6 +296,47 @@ namespace xcheese {
     }
 
     // ============================================
+    // YIELD AUTOMATION (PUBLIC)
+    // ============================================
+
+    void xcheese_contract::claimyield() {
+        // PUBLIC - anyone can call to automate yield
+        
+        config_table config(get_self(), get_self().value);
+        check(config.exists(), "Contract not initialized");
+        auto cfg = config.get();
+        
+        // STEP 1: Claim WAX vote rewards
+        action(
+            permission_level{get_self(), "active"_n},
+            SYSTEM_CONTRACT,
+            "claimgbmvote"_n,
+            std::make_tuple(get_self())
+        ).send();
+        
+        // STEP 2: Swap WAX -> CHEESE via Alcor V2
+        asset wax_balance = get_wax_balance();
+        
+        if (wax_balance.amount > 0 && cfg.alcor_pool_id > 0) {
+            string memo = "swapexactin#" + std::to_string(cfg.alcor_pool_id) + "#" 
+                        + get_self().to_string() 
+                        + "#0.0001 CHEESE@cheeseburger#0";
+            
+            action(
+                permission_level{get_self(), "active"_n},
+                WAX_CONTRACT,
+                "transfer"_n,
+                std::make_tuple(get_self(), ALCOR_CONTRACT, wax_balance, memo)
+            ).send();
+        }
+        
+        config.set(cfg, get_self());
+        
+        // NOTE: All incoming CHEESE (from swap + external donations) will auto-compound
+        // via on_cheese_transfer notification handler
+    }
+
+    // ============================================
     // HELPER FUNCTIONS
     // ============================================
 
@@ -315,6 +365,16 @@ namespace xcheese {
             "retire"_n,
             std::make_tuple(amount, string("xCHEESE unstake burn"))
         ).send();
+    }
+
+    asset xcheese_contract::get_wax_balance() {
+        ext_accounts_table accounts(WAX_CONTRACT, get_self().value);
+        auto acct_itr = accounts.find(WAX_SYMBOL.code().raw());
+        
+        if (acct_itr == accounts.end()) {
+            return asset(0, WAX_SYMBOL);
+        }
+        return acct_itr->balance;
     }
 
     void xcheese_contract::stake_to_faucet(asset amount) {

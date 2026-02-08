@@ -14,6 +14,10 @@ export const XCHEESE_CONFIG = {
   
   // Other token contracts
   cheeseContract: 'cheeseburger',
+  waxContract: 'eosio.token',
+  
+  // Alcor pool ID for WAX/CHEESE swaps (update with actual ID)
+  alcorPoolId: 0, // placeholder - update after deployment
   
   // Constants
   cooldownSeconds: 259200, // 72 hours
@@ -48,6 +52,7 @@ export interface XCheeseConfig {
   pending_unstake_total: string;
   emergency_unstake_pending: boolean;
   emergency_unstake_time: number;
+  alcor_pool_id: number;
 }
 
 export interface UnstakeRecord {

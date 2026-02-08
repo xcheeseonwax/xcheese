@@ -36,9 +36,14 @@ namespace xcheese {
     // Token symbols
     static constexpr symbol CHEESE_SYMBOL = symbol("CHEESE", 4);
     static constexpr symbol XCHEESE_SYMBOL = symbol("XCHEESE", 4);
+    static constexpr symbol WAX_SYMBOL = symbol("WAX", 8);
+    
     // Contract accounts
     static constexpr name CHEESE_CONTRACT = "cheeseburger"_n;
     static constexpr name STAKING_CONTRACT = "cheesecheese"_n;
+    static constexpr name ALCOR_CONTRACT = "alcorammswap"_n;
+    static constexpr name WAX_CONTRACT = "eosio.token"_n;
+    static constexpr name SYSTEM_CONTRACT = "eosio"_n;
     
     // xCHEESE token contract (separate standard eosio.token)
     static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheestoken"_n;
@@ -76,6 +81,9 @@ namespace xcheese {
         // Emergency unstake state
         bool emergency_unstake_pending = false;
         uint32_t emergency_unstake_time = 0;
+        
+        // Alcor V2 pool ID for WAX/CHEESE swaps
+        uint64_t alcor_pool_id = 0;
     };
     
     typedef singleton<"config"_n, config_s> config_table;
@@ -123,9 +131,10 @@ namespace xcheese {
 
         /**
          * @brief Initialize contract configuration
+         * @param alcor_pool_id - Alcor V2 pool ID for WAX/CHEESE swaps
          */
         [[eosio::action]]
-        void init();
+        void init(uint64_t alcor_pool_id);
 
         /**
          * @brief Claim completed unstake
@@ -143,6 +152,13 @@ namespace xcheese {
         void processemerg();
 
         /**
+         * @brief Claim all yield sources (PUBLIC)
+         * Anyone can call - automates vote rewards claim + WAX swap
+         */
+        [[eosio::action]]
+        void claimyield();
+
+        /**
          * @brief Handle incoming CHEESE transfers (staking)
          */
         [[eosio::on_notify("cheeseburger::transfer")]]
@@ -155,10 +171,17 @@ namespace xcheese {
         [[eosio::on_notify("xcheestoken::transfer")]]
         void on_xcheese_transfer(name from, name to, asset quantity, string memo);
 
+        /**
+         * @brief Handle incoming WAX transfers (from Alcor swap)
+         */
+        [[eosio::on_notify("eosio.token::transfer")]]
+        void on_wax_transfer(name from, name to, asset quantity, string memo);
+
     private:
         // Helper functions
         void issue_xcheese(name to, asset amount);
         void retire_xcheese(asset amount);
+        asset get_wax_balance();
         void stake_to_faucet(asset amount);
         void unstake_from_faucet(asset amount);
         asset calculate_xcheese_for_cheese(asset cheese_in, const config_s& cfg);
