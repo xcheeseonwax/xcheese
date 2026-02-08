@@ -143,8 +143,8 @@ const Index = () => {
                 <div className="text-primary font-mono text-sm mb-2">Step 02</div>
                 <h3 className="font-display text-xl font-semibold mb-3">Triple Yield</h3>
                 <p className="text-muted-foreground text-sm leading-relaxed">
-                  Earn from three sources: faucet rewards, WAX vote rewards, and WAX→CHEESE swaps. 
-                  All claimed publicly and auto-compounded.
+                  Earn from three sources: faucet rewards, CHEESE donations, and entry/exit fees. 
+                  All auto-compounded into the backing.
                 </p>
               </CardContent>
             </Card>

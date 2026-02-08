@@ -6,7 +6,7 @@ namespace xcheese {
     // INITIALIZATION
     // ============================================
 
-    void xcheese_contract::init(uint64_t alcor_pool_id) {
+    void xcheese_contract::init() {
         require_auth(get_self());
         
         config_table config(get_self(), get_self().value);
@@ -14,7 +14,6 @@ namespace xcheese {
         check(!config.exists(), "Contract already initialized");
         
         config_s cfg;
-        cfg.alcor_pool_id = alcor_pool_id;
         config.set(cfg, get_self());
         
         // NOTE: Token is now managed by xcheestoken contract
@@ -111,7 +110,13 @@ namespace xcheese {
             asset cheese_owed = calculate_cheese_for_xcheese(quantity, cfg);
             check(cheese_owed.amount > 0, "Withdrawal amount too small");
             
-            // Record unstake for user
+            // Apply 1% exit fee (fee stays in backing)
+            int64_t fee_amount = (cheese_owed.amount * UNSTAKE_FEE_PERCENT) / 100;
+            int64_t cheese_after_fee = cheese_owed.amount - fee_amount;
+            asset cheese_to_claim = asset(cheese_after_fee, CHEESE_SYMBOL);
+            check(cheese_to_claim.amount > 0, "Amount too small after exit fee");
+            
+            // Record unstake for user (with fee deducted)
             uint32_t now = current_time_point().sec_since_epoch();
             uint32_t available = now + COOLDOWN_SECONDS;
             
@@ -119,15 +124,15 @@ namespace xcheese {
             unstakes.emplace(get_self(), [&](auto& u) {
                 u.id = unstakes.available_primary_key();
                 u.xcheese_burned = quantity;
-                u.cheese_owed = cheese_owed;
+                u.cheese_owed = cheese_to_claim;
                 u.request_time = now;
                 u.available_time = available;
             });
             
-            // Update state
+            // Update state: subtract only cheese_to_claim from backing (fee stays)
             cfg.xcheese_supply -= quantity;
-            cfg.cheese_backing -= cheese_owed;
-            cfg.pending_unstake_total += cheese_owed;
+            cfg.cheese_backing -= cheese_to_claim;
+            cfg.pending_unstake_total += cheese_to_claim;
             
             // Retire the xCHEESE tokens
             retire_xcheese(quantity);
@@ -152,7 +157,7 @@ namespace xcheese {
             check(quantity.amount >= MIN_UNSTAKE_AMOUNT, 
                   "Minimum unstake is 1.0000 xCHEESE");
             
-            // Instant unstake with 25% penalty
+            // Instant unstake with 1% exit fee + 14% penalty = 15% total
             asset full_cheese_value = calculate_cheese_for_xcheese(quantity, cfg);
             check(full_cheese_value.amount > 0, "Amount too small to unstake");
             
@@ -160,47 +165,40 @@ namespace xcheese {
             check(cfg.liquid_reserve >= full_cheese_value, 
                   "Insufficient liquid reserve for instant unstake - use memo 'unstake' instead");
             
-            // Calculate 25% penalty
+            // Calculate 1% exit fee and 14% penalty
+            int64_t fee_amount = (full_cheese_value.amount * UNSTAKE_FEE_PERCENT) / 100;
             int64_t penalty_amount = (full_cheese_value.amount * INSTANT_UNSTAKE_PENALTY_PERCENT) / 100;
-            int64_t user_receives = full_cheese_value.amount - penalty_amount;
+            int64_t user_receives = full_cheese_value.amount - fee_amount - penalty_amount;
             
             asset user_payout = asset(user_receives, CHEESE_SYMBOL);
             
-            // Validate output after penalty
-            check(user_payout.amount > 0, "Payout too small after penalty");
+            // Validate output after fee + penalty
+            check(user_payout.amount > 0, "Payout too small after fees");
             
             // Retire the xCHEESE tokens
             retire_xcheese(quantity);
             
             // Update state:
             // - Reduce xcheese_supply by burned amount
-            // - Reduce cheese_backing ONLY by user_payout (penalty stays in backing)
-            // - Reduce liquid_reserve by user_payout only (penalty stays in liquid reserve)
+            // - Reduce cheese_backing ONLY by user_payout (fee + penalty stay in backing)
+            // - Reduce liquid_reserve by user_payout only
             cfg.xcheese_supply -= quantity;
             cfg.cheese_backing -= user_payout;
             cfg.liquid_reserve -= user_payout;
             
             config.set(cfg, get_self());
             
-            // Transfer CHEESE to user (minus 25% penalty)
+            // Transfer CHEESE to user (minus 1% fee and 14% penalty)
             action(
                 permission_level{get_self(), "active"_n},
                 CHEESE_CONTRACT,
                 "transfer"_n,
                 std::make_tuple(get_self(), from, user_payout, 
-                              string("xCHEESE instant unstake (25% penalty applied)"))
+                              string("xCHEESE instant unstake (1% fee + 14% penalty = 15% total)"))
             ).send();
         } else {
-            check(false, "Invalid memo. Use 'unstake' for 72h cooldown or 'instantunstake' for 25% penalty");
+            check(false, "Invalid memo. Use 'unstake' for 72h cooldown or 'instantunstake' for instant (15% total fee)");
         }
-    }
-
-    void xcheese_contract::on_wax_transfer(name from, name to, asset quantity, string memo) {
-        // Only process incoming WAX (likely from vote rewards claim)
-        if (to != get_self() || from == get_self()) return;
-        if (quantity.symbol != WAX_SYMBOL) return;
-        
-        // WAX will be swapped on next claimyield call
     }
 
     // ============================================
@@ -289,54 +287,6 @@ namespace xcheese {
     }
 
     // ============================================
-    // YIELD AUTOMATION (PUBLIC)
-    // ============================================
-
-    void xcheese_contract::claimyield() {
-        // PUBLIC - anyone can call to automate yield
-        
-        config_table config(get_self(), get_self().value);
-        check(config.exists(), "Contract not initialized");
-        auto cfg = config.get();
-        
-        // ========================================
-        // STEP 1: Claim WAX vote rewards
-        // ========================================
-        
-        action(
-            permission_level{get_self(), "active"_n},
-            SYSTEM_CONTRACT,
-            "claimgbmvote"_n,
-            std::make_tuple(get_self())
-        ).send();
-        
-        // ========================================
-        // STEP 2: Swap WAX -> CHEESE via Alcor V2
-        // ========================================
-        
-        asset wax_balance = get_wax_balance();
-        
-        if (wax_balance.amount > 0 && cfg.alcor_pool_id > 0) {
-            // Build Alcor V2 swap memo: swapexactin#POOL_ID#RECIPIENT#MIN_OUT#0
-            string memo = "swapexactin#" + std::to_string(cfg.alcor_pool_id) + "#" 
-                        + get_self().to_string() 
-                        + "#0.0001 CHEESE@cheeseburger#0";
-            
-            action(
-                permission_level{get_self(), "active"_n},
-                WAX_CONTRACT,
-                "transfer"_n,
-                std::make_tuple(get_self(), ALCOR_CONTRACT, wax_balance, memo)
-            ).send();
-        }
-        
-        config.set(cfg, get_self());
-        
-        // NOTE: All incoming CHEESE (from swap + external donations) will auto-compound
-        // via on_cheese_transfer notification handler
-    }
-
-    // ============================================
     // HELPER FUNCTIONS
     // ============================================
 
@@ -365,16 +315,6 @@ namespace xcheese {
             "retire"_n,
             std::make_tuple(amount, string("xCHEESE unstake burn"))
         ).send();
-    }
-
-    asset xcheese_contract::get_wax_balance() {
-        ext_accounts_table accounts(WAX_CONTRACT, get_self().value);
-        auto acct_itr = accounts.find(WAX_SYMBOL.code().raw());
-        
-        if (acct_itr == accounts.end()) {
-            return asset(0, WAX_SYMBOL);
-        }
-        return acct_itr->balance;
     }
 
     void xcheese_contract::stake_to_faucet(asset amount) {

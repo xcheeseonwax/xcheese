@@ -14,16 +14,13 @@ export const XCHEESE_CONFIG = {
   
   // Other token contracts
   cheeseContract: 'cheeseburger',
-  waxContract: 'eosio.token',
-  
-  // Alcor pool ID for WAX/CHEESE swaps (update with actual ID)
-  alcorPoolId: 0, // placeholder - update after deployment
   
   // Constants
   cooldownSeconds: 259200, // 72 hours
   faucetPercent: 70, // 70% staked to cheesecheese
   liquidPercent: 30,
-  instantUnstakePenaltyPercent: 25, // 25% penalty for instant unstake
+  instantUnstakePenaltyPercent: 14, // 14% penalty for instant unstake
+  unstakeFeePercent: 1, // 1% exit fee on all unstakes
   depositFeePercent: 1, // 1% deposit fee goes to backing
   
   // Minimum amounts (prevent dust attacks - matches smart contract)
@@ -51,7 +48,6 @@ export interface XCheeseConfig {
   pending_unstake_total: string;
   emergency_unstake_pending: boolean;
   emergency_unstake_time: number;
-  alcor_pool_id: number;
 }
 
 export interface UnstakeRecord {
@@ -149,19 +145,26 @@ export function calculateCheeseForXCheese(
   config: XCheeseConfig | null
 ): number {
   const rate = calculateExchangeRate(config);
-  return xcheeseAmount * rate.cheesePerXCheese;
+  const rawValue = xcheeseAmount * rate.cheesePerXCheese;
+  
+  // Apply 1% exit fee (fee stays in backing)
+  const feePercent = XCHEESE_CONFIG.unstakeFeePercent / 100;
+  return rawValue * (1 - feePercent);
 }
 
 export function calculateInstantUnstakeReceive(
   xcheeseAmount: number,
   config: XCheeseConfig | null
-): { receive: number; penalty: number; fullValue: number } {
-  const fullValue = calculateCheeseForXCheese(xcheeseAmount, config);
+): { receive: number; fee: number; penalty: number; fullValue: number } {
+  const rate = calculateExchangeRate(config);
+  const fullValue = xcheeseAmount * rate.cheesePerXCheese;
+  const feePercent = XCHEESE_CONFIG.unstakeFeePercent / 100;
   const penaltyPercent = XCHEESE_CONFIG.instantUnstakePenaltyPercent / 100;
+  const fee = fullValue * feePercent;
   const penalty = fullValue * penaltyPercent;
-  const receive = fullValue - penalty;
+  const receive = fullValue - fee - penalty;
   
-  return { receive, penalty, fullValue };
+  return { receive, fee, penalty, fullValue };
 }
 
 export function canInstantUnstake(
@@ -432,7 +435,7 @@ export function buildRequestUnstakeAction(
 }
 
 /**
- * Build action for instant unstake (25% penalty)
+ * Build action for instant unstake (1% fee + 14% penalty = 15% total)
  * User transfers xCHEESE to staking contract with memo "instantunstake"
  */
 export function buildInstantUnstakeAction(
@@ -467,15 +470,6 @@ export function buildClaimUnstakeAction(
   };
 }
 
-export function buildClaimYieldAction(user: string): WaxAction {
-  return {
-    account: XCHEESE_CONFIG.contractAccount,
-    name: 'claimyield',
-    authorization: [{ actor: user, permission: 'active' }],
-    data: {},
-  };
-}
-
 export function buildProcessEmergencyAction(user: string): WaxAction {
   return {
     account: XCHEESE_CONFIG.contractAccount,
@@ -502,96 +496,9 @@ export function estimateAPY(
   return annualReturn * 100;
 }
 
-// Default estimated APY based on WAX vote rewards + external donations
+// Default estimated APY based on faucet rewards, donations, and entry/exit fees
 export function getEstimatedAPY(): number {
-  // Estimate based on WAX vote rewards and external CHEESE donations
+  // Estimate based on faucet rewards, CHEESE donations, and entry/exit fees
   // This is a placeholder - real APY should be calculated from historical data
   return 12.0;
-}
-
-// ============================================
-// VOTE REWARD CLAIMABILITY
-// ============================================
-
-export interface VoterInfo {
-  owner: string;
-  proxy: string;
-  producers: string[];
-  staked: number;
-  last_stake: number; // Unix timestamp (seconds) - for staking, not vote claims
-  last_vote_weight: string;
-  proxied_vote_weight: string;
-  is_proxy: number;
-  flags1: number;
-  reserved2: number;
-  reserved3: string;
-  // Vote reward fields
-  unpaid_voteshare: string;
-  unpaid_voteshare_last_updated: string; // ISO timestamp for vote reward cooldown
-  unpaid_voteshare_change_rate: string;
-}
-
-export async function fetchVoterInfo(
-  account: string
-): Promise<VoterInfo | null> {
-  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
-
-  for (const rpcUrl of endpoints) {
-    try {
-      const response = await fetchWithTimeout(
-        `${rpcUrl}/v1/chain/get_table_rows`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            code: 'eosio',
-            scope: 'eosio',
-            table: 'voters',
-            lower_bound: account,
-            upper_bound: account,
-            limit: 1,
-            json: true,
-          }),
-        },
-        5000
-      );
-
-      if (!response.ok) continue;
-
-      const data = await response.json();
-
-      if (data.rows && data.rows.length > 0 && data.rows[0].owner === account) {
-        return data.rows[0] as VoterInfo;
-      }
-      return null;
-    } catch (error) {
-      console.warn(`Failed to fetch voter info from ${rpcUrl}:`, error);
-      continue;
-    }
-  }
-
-  console.error('Failed to fetch voter info from all endpoints');
-  return null;
-}
-
-export function canClaimVoteRewards(voterInfo: VoterInfo | null): boolean {
-  if (!voterInfo || !voterInfo.unpaid_voteshare_last_updated) return false;
-  
-  // Parse the ISO timestamp and add 24 hours
-  const lastUpdate = new Date(voterInfo.unpaid_voteshare_last_updated + 'Z').getTime();
-  const cooldownEnd = lastUpdate + 86400000; // 24 hours in milliseconds
-  const now = Date.now();
-  
-  return now >= cooldownEnd;
-}
-
-export function getSecondsUntilVoteRewardsClaimable(voterInfo: VoterInfo | null): number {
-  if (!voterInfo || !voterInfo.unpaid_voteshare_last_updated) return 0;
-  
-  // Parse the ISO timestamp and add 24 hours
-  const lastUpdate = new Date(voterInfo.unpaid_voteshare_last_updated + 'Z').getTime();
-  const cooldownEnd = lastUpdate + 86400000; // 24 hours in milliseconds
-  const now = Date.now();
-  
-  return Math.max(0, Math.floor((cooldownEnd - now) / 1000));
 }
