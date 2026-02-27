@@ -31,7 +31,7 @@ deploy-mainnet:
 
 # Initialize contract after deployment
 init:
-	@echo "Run: cleos push action $(CONTRACT) init '[ALCOR_POOL_ID]' -p $(CONTRACT)@active"
-	@echo "Replace ALCOR_POOL_ID with the WAX/CHEESE pool ID from Alcor"
+	@echo "Run: cleos push action $(CONTRACT) init '[ESCROW_KEY]' -p $(CONTRACT)@active"
+	@echo "Replace ESCROW_KEY with the WaxDAO escrow record ID"
 
 .PHONY: all clean deploy-testnet deploy-mainnet init
