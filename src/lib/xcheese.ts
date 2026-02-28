@@ -21,7 +21,9 @@ export const XCHEESE_CONFIG = {
   liquidPercent: 30,
   instantUnstakePenaltyPercent: 14, // 14% penalty for instant unstake
   unstakeFeePercent: 1, // 1% exit fee on all unstakes
-  depositFeePercent: 1, // 1% deposit fee goes to backing
+  depositFeePercent: 1, // 1% total deposit fee
+  depositBackingFeePercent: 0.5, // 0.5% goes to backing
+  depositBurnFeePercent: 0.5, // 0.5% burned (sent to eosio.null)
   
   // Minimum amounts (prevent dust attacks - matches smart contract)
   minDeposit: 1.0,    // 1.0000 CHEESE minimum

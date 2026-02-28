@@ -48,6 +48,10 @@ namespace xcheese {
             int64_t fee_amount = (quantity.amount * DEPOSIT_FEE_PERCENT) / 100;
             int64_t user_amount = quantity.amount - fee_amount;
             
+            // Split fee 50/50: half to backing, half burned
+            int64_t backing_fee = fee_amount / 2;
+            int64_t burn_fee = fee_amount - backing_fee; // handles odd amounts
+            
             asset user_deposit = asset(user_amount, CHEESE_SYMBOL);
             
             // Calculate xCHEESE based on user's portion (99%)
@@ -59,14 +63,15 @@ namespace xcheese {
             int64_t to_faucet = (user_amount * FAUCET_PERCENT) / 100;
             int64_t to_reserve = user_amount - to_faucet;
             
-            // Fee goes entirely to liquid reserve (immediately available)
-            to_reserve += fee_amount;
+            // Only backing portion of fee goes to liquid reserve (burn portion leaves contract)
+            to_reserve += backing_fee;
             
             asset faucet_amount = asset(to_faucet, CHEESE_SYMBOL);
             asset reserve_amount = asset(to_reserve, CHEESE_SYMBOL);
             
-            // Full deposit (including fee) goes to backing
-            cfg.cheese_backing += quantity;
+            // Backing = user deposit + backing fee (burn portion excluded)
+            asset backing_addition = asset(user_amount + backing_fee, CHEESE_SYMBOL);
+            cfg.cheese_backing += backing_addition;
             cfg.liquid_reserve += reserve_amount;
             cfg.staked_to_faucet += faucet_amount;
             cfg.xcheese_supply += xcheese_to_mint;
@@ -79,6 +84,18 @@ namespace xcheese {
             // Stake 70% to cheesecheese
             if (faucet_amount.amount > 0) {
                 stake_to_faucet(faucet_amount);
+            }
+            
+            // Burn half the fee by sending to eosio.null
+            if (burn_fee > 0) {
+                asset burn_amount = asset(burn_fee, CHEESE_SYMBOL);
+                action(
+                    permission_level{get_self(), "active"_n},
+                    CHEESE_CONTRACT,
+                    "transfer"_n,
+                    std::make_tuple(get_self(), BURN_ACCOUNT, burn_amount,
+                                    string("xCHEESE deposit burn"))
+                ).send();
             }
         } else {
             // Compound: just add to backing (yield from swaps + external donations)
