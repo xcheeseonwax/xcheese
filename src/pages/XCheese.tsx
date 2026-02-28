@@ -129,7 +129,7 @@ const XCheese = () => {
                 </li>
                 <li className="flex items-start gap-3">
                   <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
-                  <span>1% entry fee and 1% exit fee compound into backing for all holders</span>
+                  <span>1% entry fee (0.5% backing + 0.5% burned) and 1% exit fee compounds into backing</span>
                 </li>
                 <li className="flex items-start gap-3">
                   <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />

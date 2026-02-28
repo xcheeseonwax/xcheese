@@ -41,6 +41,7 @@ namespace xcheese {
     static constexpr name CHEESE_CONTRACT = "cheeseburger"_n;
     static constexpr name STAKING_CONTRACT = "cheesecheese"_n;
     static constexpr name WAXDAO_ESCROW = "waxdaoescrow"_n;
+    static constexpr name BURN_ACCOUNT = "eosio.null"_n;
     
     // xCHEESE token contract (separate standard eosio.token)
     static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheestoken"_n;
