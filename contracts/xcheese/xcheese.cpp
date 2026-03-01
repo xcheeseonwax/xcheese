@@ -97,8 +97,13 @@ namespace xcheese {
                                     string("xCHEESE deposit burn"))
                 ).send();
             }
+        } else if (from == STAKING_CONTRACT) {
+            // Refund from cheesecheese -- already tracked in backing as staked_to_faucet
+            // Only move to liquid reserve (SECURITY: prevents double-counting backing)
+            cfg.liquid_reserve += quantity;
+            config.set(cfg, get_self());
         } else {
-            // Compound: just add to backing (yield from swaps + external donations)
+            // External donation/yield -- new backing
             cfg.cheese_backing += quantity;
             cfg.liquid_reserve += quantity;
             config.set(cfg, get_self());
@@ -149,18 +154,8 @@ namespace xcheese {
             // Retire the xCHEESE tokens
             retire_xcheese(quantity);
             
-            // Check if we need emergency unstake from faucet
-            if (cfg.liquid_reserve < cfg.pending_unstake_total && !cfg.emergency_unstake_pending) {
-                asset needed = cfg.pending_unstake_total - cfg.liquid_reserve;
-                asset to_unstake = std::min(needed, cfg.staked_to_faucet);
-                
-                if (to_unstake.amount > 0) {
-                    unstake_from_faucet(to_unstake);
-                    cfg.emergency_unstake_pending = true;
-                    cfg.emergency_unstake_time = now;
-                    cfg.staked_to_faucet -= to_unstake;
-                }
-            }
+            // Check if rebalance is needed after this unstake
+            check_and_rebalance(cfg);
             
             config.set(cfg, get_self());
             
@@ -197,6 +192,9 @@ namespace xcheese {
             cfg.xcheese_supply -= quantity;
             cfg.cheese_backing -= asset(user_receives + burn_penalty, CHEESE_SYMBOL);
             cfg.liquid_reserve -= asset(user_receives + burn_penalty, CHEESE_SYMBOL);
+            
+            // Check if rebalance is needed after instant unstake
+            check_and_rebalance(cfg);
             
             config.set(cfg, get_self());
             
@@ -250,6 +248,10 @@ namespace xcheese {
         // Update state
         cfg.liquid_reserve -= cheese_owed;
         cfg.pending_unstake_total -= cheese_owed;
+        
+        // Check if another rebalance is needed
+        check_and_rebalance(cfg);
+        
         config.set(cfg, get_self());
         
         // Remove unstake record
@@ -281,26 +283,22 @@ namespace xcheese {
         check(now >= cfg.emergency_unstake_time + COOLDOWN_SECONDS, 
               "Emergency cooldown not elapsed (72 hours)");
         
-        // Claim from cheesecheese (funds will arrive via transfer notification)
+        // Claim refund from cheesecheese (funds will arrive via transfer notification)
         action(
             permission_level{get_self(), "active"_n},
             STAKING_CONTRACT,
-            "claim"_n,
+            "refund"_n,
             std::make_tuple(get_self())
         ).send();
         
-        // Re-stake surplus if any
-        if (cfg.liquid_reserve > cfg.pending_unstake_total) {
-            asset surplus = cfg.liquid_reserve - cfg.pending_unstake_total;
-            
-            // Split surplus: 70% back to faucet
-            int64_t to_faucet = (surplus.amount * FAUCET_PERCENT) / 100;
-            if (to_faucet > 0) {
-                asset faucet_amount = asset(to_faucet, CHEESE_SYMBOL);
-                stake_to_faucet(faucet_amount);
-                cfg.liquid_reserve -= faucet_amount;
-                cfg.staked_to_faucet += faucet_amount;
-            }
+        // Re-stake surplus above 30% target (staking is instant)
+        int64_t target_liquid = (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100;
+        if (cfg.liquid_reserve.amount > target_liquid) {
+            int64_t surplus = cfg.liquid_reserve.amount - target_liquid;
+            asset surplus_amount = asset(surplus, CHEESE_SYMBOL);
+            stake_to_faucet(surplus_amount);
+            cfg.liquid_reserve -= surplus_amount;
+            cfg.staked_to_faucet += surplus_amount;
         }
         
         // Clear emergency flag
@@ -398,6 +396,25 @@ namespace xcheese {
         // cheese = xcheese_in * (cheese_backing / xcheese_supply)
         int128_t result = (int128_t)xcheese_in.amount * cfg.cheese_backing.amount / cfg.xcheese_supply.amount;
         return asset((int64_t)result, CHEESE_SYMBOL);
+    }
+
+    void xcheese_contract::check_and_rebalance(config_s& cfg) {
+        // Never stack emergency unstakes (only one in-flight at a time)
+        if (cfg.emergency_unstake_pending) return;
+        
+        // Check if liquid reserve is below 10% threshold
+        int64_t threshold = (cfg.cheese_backing.amount * REBALANCE_THRESHOLD_PERCENT) / 100;
+        if (cfg.liquid_reserve.amount >= threshold) return;
+        
+        // Overshoot: unstake EVERYTHING from cheesecheese
+        // Staking back is instant, but unstaking takes 72h
+        asset to_unstake = cfg.staked_to_faucet;
+        if (to_unstake.amount > 0) {
+            unstake_from_faucet(to_unstake);
+            cfg.emergency_unstake_pending = true;
+            cfg.emergency_unstake_time = current_time_point().sec_since_epoch();
+            cfg.staked_to_faucet = asset(0, CHEESE_SYMBOL);
+        }
     }
 
 } // namespace xcheese

@@ -32,7 +32,7 @@ export function EmergencyStatus({
         </div>
         
         <p className="text-[10px] text-muted-foreground">
-          High unstake demand triggered emergency withdrawal from faucet.
+          Liquid reserve dropped below 10% — rebalancing from faucet staking.
         </p>
         
         <div className="text-center pt-1">
