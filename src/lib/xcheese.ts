@@ -154,14 +154,16 @@ export function calculateCheeseForXCheese(
 export function calculateInstantUnstakeReceive(
   xcheeseAmount: number,
   config: XCheeseConfig | null
-): { receive: number; fee: number; penalty: number; fullValue: number } {
+): { receive: number; fee: number; penalty: number; burnPenalty: number; backingPenalty: number; fullValue: number } {
   const rate = calculateExchangeRate(config);
   const fullValue = xcheeseAmount * rate.cheesePerXCheese;
   const penaltyPercent = XCHEESE_CONFIG.instantUnstakePenaltyPercent / 100;
   const penalty = fullValue * penaltyPercent;
+  const backingPenalty = penalty * 0.8; // 4% of 5% goes to backing
+  const burnPenalty = penalty * 0.2;    // 1% of 5% burned
   const receive = fullValue - penalty;
   
-  return { receive, fee: 0, penalty, fullValue };
+  return { receive, fee: 0, penalty, burnPenalty, backingPenalty, fullValue };
 }
 
 export function canInstantUnstake(

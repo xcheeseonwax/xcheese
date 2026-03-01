@@ -177,8 +177,10 @@ namespace xcheese {
             check(cfg.liquid_reserve >= full_cheese_value, 
                   "Insufficient liquid reserve for instant unstake - use memo 'unstake' instead");
             
-            // Calculate 14% penalty only (no exit fee)
+            // Calculate 5% penalty: 4% stays in backing, 1% burned to eosio.null
             int64_t penalty_amount = (full_cheese_value.amount * INSTANT_UNSTAKE_PENALTY_PERCENT) / 100;
+            int64_t backing_penalty = (penalty_amount * 4) / 5;  // 4% of 5% = 80% of penalty
+            int64_t burn_penalty = penalty_amount - backing_penalty; // 1% of 5% = 20% of penalty
             int64_t user_receives = full_cheese_value.amount - penalty_amount;
             
             asset user_payout = asset(user_receives, CHEESE_SYMBOL);
@@ -190,25 +192,36 @@ namespace xcheese {
             retire_xcheese(quantity);
             
             // Update state:
-            // - Reduce xcheese_supply by burned amount
-            // - Reduce cheese_backing ONLY by user_payout (penalty stays in backing)
-            // - Reduce liquid_reserve by user_payout only
+            // - Reduce cheese_backing by user_payout + burn_penalty (burn leaves contract)
+            // - backing_penalty stays in backing
             cfg.xcheese_supply -= quantity;
-            cfg.cheese_backing -= user_payout;
-            cfg.liquid_reserve -= user_payout;
+            cfg.cheese_backing -= asset(user_receives + burn_penalty, CHEESE_SYMBOL);
+            cfg.liquid_reserve -= asset(user_receives + burn_penalty, CHEESE_SYMBOL);
             
             config.set(cfg, get_self());
             
-            // Transfer CHEESE to user (minus 14% penalty)
+            // Transfer CHEESE to user (minus 5% penalty)
             action(
                 permission_level{get_self(), "active"_n},
                 CHEESE_CONTRACT,
                 "transfer"_n,
                 std::make_tuple(get_self(), from, user_payout, 
-                              string("xCHEESE instant unstake (14% penalty)"))
+                              string("xCHEESE instant unstake (5% penalty)"))
             ).send();
+            
+            // Burn 1% of the 5% penalty
+            if (burn_penalty > 0) {
+                asset burn_amount = asset(burn_penalty, CHEESE_SYMBOL);
+                action(
+                    permission_level{get_self(), "active"_n},
+                    CHEESE_CONTRACT,
+                    "transfer"_n,
+                    std::make_tuple(get_self(), BURN_ACCOUNT, burn_amount,
+                                    string("xCHEESE instant unstake burn"))
+                ).send();
+            }
         } else {
-            check(false, "Invalid memo. Use 'unstake' for 72h cooldown or 'instantunstake' for instant (14% penalty)");
+            check(false, "Invalid memo. Use 'unstake' for 72h cooldown or 'instantunstake' for instant (5% penalty)");
         }
     }
 
