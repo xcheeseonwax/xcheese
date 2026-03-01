@@ -1,75 +1,96 @@
 
 
-## Split Deposit Fee: 0.5% Backing + 0.5% Burn to eosio.null
+# Rebalance Implementation Plan (WaxFusion-Inspired) — Final
 
-Change the 1% deposit fee from fully compounding into backing to a 50/50 split: half stays in backing (boosting the exchange rate for holders) and half is permanently burned by sending to `eosio.null`, reducing total CHEESE supply.
+## WaxFusion Alignment
 
-### Smart Contract Changes
+This plan follows the same core pattern as WaxFusion:
+- Liquid pool for instant redemptions
+- Threshold-triggered rebalancing (10% trigger, 30% target)
+- Single unstake in-flight guard (prevents cheesecheese timer reset)
+- Overshoot strategy (unstake everything, instantly re-stake surplus)
 
-**`contracts/xcheese/xcheese.hpp`**
-- Add constant: `static constexpr name BURN_ACCOUNT = "eosio.null"_n;`
-- Split `DEPOSIT_FEE_PERCENT` into two constants:
-  - `DEPOSIT_BACKING_FEE_PERCENT = 1` (0.5% of deposit, stored as "half of 1%")
-  - Or simpler: keep `DEPOSIT_FEE_PERCENT = 1` and split the calculated fee amount 50/50 in the code
+The only difference is CHEESE uses a flat 72h unstake vs WAX's epoch cycling — simpler but same principle.
 
-**`contracts/xcheese/xcheese.cpp`** -- `on_cheese_transfer` stake logic (lines 42-88)
-- Current: the full 1% fee goes to `liquid_reserve` (backing)
-- New: split the `fee_amount` into two halves:
-  - `backing_fee = fee_amount / 2` -- stays in `cheese_backing` and `liquid_reserve` (same as before)
-  - `burn_fee = fee_amount - backing_fee` -- transferred to `eosio.null`
-- Add inline transfer action to send `burn_fee` to `eosio.null`:
-  ```text
-  if (burn_fee > 0) {
-      action(
-          permission_level{get_self(), "active"_n},
-          CHEESE_CONTRACT,
-          "transfer"_n,
-          std::make_tuple(get_self(), BURN_ACCOUNT, burn_amount,
-                          string("xCHEESE deposit burn"))
-      ).send();
-  }
-  ```
-- Adjust `cheese_backing` to only include the backing portion of the fee (not the burned portion)
-- The burned CHEESE leaves the contract entirely, so `cheese_backing += user_deposit + backing_amount` instead of `cheese_backing += quantity`
+## Critical Security Fix: Double-Counting Bug
 
-### Frontend Changes
+**The problem:** When `processemerg()` calls `refund` on cheesecheese, CHEESE is sent back to our contract. The current transfer handler's compound/fallback path (the `else` branch) adds incoming CHEESE to **both** `cheese_backing` and `liquid_reserve`. But this CHEESE was already tracked in `cheese_backing` as `staked_to_faucet`. This would **inflate the backing**, making xCHEESE appear more valuable than it is.
 
-**`src/lib/xcheese.ts`**
-- Add `depositBurnPercent: 0.5` and change `depositFeePercent` to `1` (total stays 1%, but clarify the split)
-- Or add `depositBackingFeePercent: 0.5` and `depositBurnFeePercent: 0.5`
-- Update `calculateXCheeseForCheese` -- the user still pays 1% total, so xCHEESE output calculation stays the same
+**The fix:** In `on_cheese_transfer`, check if `from == STAKING_CONTRACT`. If so, only add to `liquid_reserve` (the CHEESE is returning from staking — it's already counted in backing). Don't touch `cheese_backing`.
 
-**`src/components/xcheese/XCheeseStaking.tsx`** (line 168)
-- Update the fee description from "1% fee goes to backing" to "1% fee (0.5% to backing, 0.5% burned)"
-
-**`src/pages/XCheese.tsx`** (line 132)
-- Update the Key Features bullet from "1% entry fee and 1% exit fee compound into backing" to "1% entry fee (0.5% backing + 0.5% burned) and 1% exit fee compounds into backing"
-
-### Technical Details
-
-The fee math in the contract:
 ```text
-// Total 1% fee (unchanged for user)
-int64_t fee_amount = (quantity.amount * DEPOSIT_FEE_PERCENT) / 100;
-int64_t user_amount = quantity.amount - fee_amount;
-
-// Split fee 50/50
-int64_t backing_fee = fee_amount / 2;
-int64_t burn_fee = fee_amount - backing_fee; // handles odd amounts
-
-// backing now = user_amount + backing_fee (not full quantity)
-cfg.cheese_backing += asset(user_amount + backing_fee, CHEESE_SYMBOL);
-// liquid_reserve gets its share minus burn
-int64_t to_reserve = user_amount - to_faucet + backing_fee;
-cfg.liquid_reserve += asset(to_reserve, CHEESE_SYMBOL);
-
-// Burn the other half
-action(...transfer to eosio.null...).send();
+} else if (from == STAKING_CONTRACT) {
+    // Refund from cheesecheese -- already tracked in backing
+    // Only move to liquid reserve
+    cfg.liquid_reserve += quantity;
+} else {
+    // External donation/yield -- new backing
+    cfg.cheese_backing += quantity;
+    cfg.liquid_reserve += quantity;
+}
 ```
 
-### What stays the same
-- Exit fees (1% on unstake) remain fully in backing -- no burn on exit
-- Instant unstake penalty (14%) remains fully in backing
-- User experience: still pays 1% total on deposit, receives same xCHEESE amount
-- The only difference: half the entry fee is permanently destroyed instead of compounding
+## Other Security Considerations (All Clear)
+
+- **Timer reset protection**: `emergency_unstake_pending` flag strictly prevents a second unstake call. Safe.
+- **Overflow**: `int128_t` math in ratio calculations prevents overflow. Safe.
+- **Dust attacks**: 1.0000 minimums remain in place. Safe.
+- **RAM abuse**: 256-byte memo limit unchanged. Safe.
+- **Reentrancy**: EOSIO's deferred action model prevents reentrancy. Safe.
+- **claimunstake liquidity**: If processemerg hasn't been called yet, `claimunstake` will revert with "Insufficient liquidity." Not ideal UX but safe — no funds at risk.
+
+---
+
+## Implementation Details
+
+### File: `contracts/xcheese/xcheese.hpp`
+
+1. Add constant: `REBALANCE_THRESHOLD_PERCENT = 10`
+2. Add private method declaration: `void check_and_rebalance(config_s& cfg)`
+
+### File: `contracts/xcheese/xcheese.cpp`
+
+#### 1. New helper: `check_and_rebalance(config_s& cfg)`
+
+```text
+if emergency_unstake_pending: return
+threshold = cheese_backing * 10 / 100
+if liquid_reserve >= threshold: return
+to_unstake = staked_to_faucet (unstake EVERYTHING — overshoot)
+if to_unstake > 0:
+    unstake_from_faucet(to_unstake)
+    emergency_unstake_pending = true
+    emergency_unstake_time = now
+    staked_to_faucet = 0
+```
+
+#### 2. Fix `on_cheese_transfer` compound path (SECURITY FIX)
+
+Replace the `else` branch (lines 100-105) with a check for `from == STAKING_CONTRACT`:
+- If from cheesecheese: add to `liquid_reserve` only (already in backing)
+- If from anyone else: add to both `cheese_backing` and `liquid_reserve` (new yield/donation)
+
+#### 3. Standard unstake (`memo == "unstake"`)
+
+- Replace emergency check block (lines 152-163) with `check_and_rebalance(cfg)`
+- Everything else stays the same
+
+#### 4. Instant unstake (`memo == "instantunstake"`)
+
+- Add `check_and_rebalance(cfg)` after state update, before `config.set()`
+
+#### 5. `processemerg()`
+
+- Change action from `"claim"` to `"refund"` on `STAKING_CONTRACT`
+- After claiming, calculate target: `cheese_backing * 30 / 100`
+- If `liquid_reserve > target`: re-stake surplus via `stake_to_faucet()`, update `staked_to_faucet` and `liquid_reserve`
+- Clear `emergency_unstake_pending` and `emergency_unstake_time`
+
+#### 6. `claimunstake()`
+
+- After paying user, call `check_and_rebalance(cfg)` to check if another rebalance is needed
+
+### File: `src/components/xcheese/EmergencyStatus.tsx`
+
+- Update description to reflect 10% rebalancing threshold
 
