@@ -48,7 +48,7 @@ export function XCheeseStats() {
                 <span className="text-xs font-medium">Est. APY</span>
               </div>
               <p className="text-sm font-semibold text-cheese">
-                {stats.estimatedAPY.toFixed(1)}%
+                {stats.estimatedAPY < 0 ? '-%' : `${stats.estimatedAPY.toFixed(1)}%`}
               </p>
               <p className="text-xs text-muted-foreground">Auto-compound</p>
             </div>

@@ -508,6 +508,6 @@ export function estimateAPY(
 export function getEstimatedAPY(): number {
   // Estimate based on faucet rewards, CHEESE donations, and entry/exit fees
   // This is a placeholder - real APY should be calculated from historical data
-  return 12.0;
+  return -1;
 }
 

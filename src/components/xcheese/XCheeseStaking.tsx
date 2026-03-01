@@ -163,7 +163,7 @@ export function XCheeseStaking({
             {/* APY info */}
             <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/20 rounded-lg p-2.5">
               <TrendingUp className="w-3.5 h-3.5 text-cheese shrink-0" />
-              <span>Earn ~<span className="text-cheese font-semibold">{stats.estimatedAPY.toFixed(1)}%</span> APY — auto-compounding</span>
+              <span>Earn ~<span className="text-cheese font-semibold">{stats.estimatedAPY < 0 ? '-%' : `${stats.estimatedAPY.toFixed(1)}%`}</span> APY — auto-compounding</span>
             </div>
             
             <button
