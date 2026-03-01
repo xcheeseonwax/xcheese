@@ -24,6 +24,9 @@ namespace xcheese {
     // Instant unstake penalty (14%)
     static constexpr uint8_t INSTANT_UNSTAKE_PENALTY_PERCENT = 5;
     
+    // Rebalance threshold: trigger emergency if liquid < 10% of backing
+    static constexpr uint8_t REBALANCE_THRESHOLD_PERCENT = 10;
+    
     // Deposit fee (1% goes to backing, boosting existing holders)
     static constexpr uint8_t DEPOSIT_FEE_PERCENT = 1;
     
@@ -176,6 +179,7 @@ namespace xcheese {
         void unstake_from_faucet(asset amount);
         asset calculate_xcheese_for_cheese(asset cheese_in, const config_s& cfg);
         asset calculate_cheese_for_xcheese(asset xcheese_in, const config_s& cfg);
+        void check_and_rebalance(config_s& cfg);
     };
 
 } // namespace xcheese
