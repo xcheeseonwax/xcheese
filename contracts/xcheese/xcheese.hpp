@@ -22,7 +22,7 @@ namespace xcheese {
     static constexpr uint8_t LIQUID_PERCENT = 30;
     
     // Instant unstake penalty (14%)
-    static constexpr uint8_t INSTANT_UNSTAKE_PENALTY_PERCENT = 14;
+    static constexpr uint8_t INSTANT_UNSTAKE_PENALTY_PERCENT = 5;
     
     // Deposit fee (1% goes to backing, boosting existing holders)
     static constexpr uint8_t DEPOSIT_FEE_PERCENT = 1;

@@ -19,7 +19,7 @@ export const XCHEESE_CONFIG = {
   cooldownSeconds: 259200, // 72 hours
   faucetPercent: 70, // 70% staked to cheesecheese
   liquidPercent: 30,
-  instantUnstakePenaltyPercent: 14, // 14% penalty for instant unstake
+  instantUnstakePenaltyPercent: 5, // 5% penalty for instant unstake
   unstakeFeePercent: 0, // No exit fee on unstakes
   depositFeePercent: 1, // 1% total deposit fee
   depositBackingFeePercent: 0.5, // 0.5% goes to backing
