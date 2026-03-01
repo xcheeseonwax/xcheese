@@ -106,6 +106,17 @@ namespace xcheese {
             // External donation/yield -- new backing
             cfg.cheese_backing += quantity;
             cfg.liquid_reserve += quantity;
+            
+            // Rebalance-up: stake surplus above 30% target
+            int64_t target_liquid = (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100;
+            if (cfg.liquid_reserve.amount > target_liquid) {
+                int64_t surplus = cfg.liquid_reserve.amount - target_liquid;
+                asset surplus_amount = asset(surplus, CHEESE_SYMBOL);
+                stake_to_faucet(surplus_amount);
+                cfg.liquid_reserve -= surplus_amount;
+                cfg.staked_to_faucet += surplus_amount;
+            }
+            
             config.set(cfg, get_self());
         }
     }
