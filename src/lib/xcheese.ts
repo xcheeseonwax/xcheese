@@ -20,7 +20,7 @@ export const XCHEESE_CONFIG = {
   faucetPercent: 70, // 70% staked to cheesecheese
   liquidPercent: 30,
   instantUnstakePenaltyPercent: 14, // 14% penalty for instant unstake
-  unstakeFeePercent: 1, // 1% exit fee on all unstakes
+  unstakeFeePercent: 0, // No exit fee on unstakes
   depositFeePercent: 1, // 1% total deposit fee
   depositBackingFeePercent: 0.5, // 0.5% goes to backing
   depositBurnFeePercent: 0.5, // 0.5% burned (sent to eosio.null)
@@ -148,11 +148,7 @@ export function calculateCheeseForXCheese(
   config: XCheeseConfig | null
 ): number {
   const rate = calculateExchangeRate(config);
-  const rawValue = xcheeseAmount * rate.cheesePerXCheese;
-  
-  // Apply 1% exit fee (fee stays in backing)
-  const feePercent = XCHEESE_CONFIG.unstakeFeePercent / 100;
-  return rawValue * (1 - feePercent);
+  return xcheeseAmount * rate.cheesePerXCheese;
 }
 
 export function calculateInstantUnstakeReceive(
@@ -161,13 +157,11 @@ export function calculateInstantUnstakeReceive(
 ): { receive: number; fee: number; penalty: number; fullValue: number } {
   const rate = calculateExchangeRate(config);
   const fullValue = xcheeseAmount * rate.cheesePerXCheese;
-  const feePercent = XCHEESE_CONFIG.unstakeFeePercent / 100;
   const penaltyPercent = XCHEESE_CONFIG.instantUnstakePenaltyPercent / 100;
-  const fee = fullValue * feePercent;
   const penalty = fullValue * penaltyPercent;
-  const receive = fullValue - fee - penalty;
+  const receive = fullValue - penalty;
   
-  return { receive, fee, penalty, fullValue };
+  return { receive, fee: 0, penalty, fullValue };
 }
 
 export function canInstantUnstake(

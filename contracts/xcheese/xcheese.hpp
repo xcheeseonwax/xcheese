@@ -27,8 +27,7 @@ namespace xcheese {
     // Deposit fee (1% goes to backing, boosting existing holders)
     static constexpr uint8_t DEPOSIT_FEE_PERCENT = 1;
     
-    // Unstake exit fee (1% stays in backing, boosting existing holders)
-    static constexpr uint8_t UNSTAKE_FEE_PERCENT = 1;
+    // No exit fee on unstakes (removed)
     
     // Seconds per day for UTC day calculation
     static constexpr uint32_t SECONDS_PER_DAY = 86400;
