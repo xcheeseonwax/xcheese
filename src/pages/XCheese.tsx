@@ -1,24 +1,19 @@
 import { useState } from 'react';
-import { Header } from '@/components/Header';
-import { Footer } from '@/components/Footer';
 import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
 import { EmergencyStatus } from '@/components/xcheese/EmergencyStatus';
+import { WalletButton } from '@/components/WalletButton';
 import { useWallet } from '@/contexts/WalletContext';
-import { Sparkles } from 'lucide-react';
 
 const XCheese = () => {
-  // Wallet integration
   const { account } = useWallet();
   
-  // Transaction states
   const [isStaking, setIsStaking] = useState(false);
   const [isUnstaking, setIsUnstaking] = useState(false);
   const [isInstantUnstaking, setIsInstantUnstaking] = useState(false);
   const [isClaimingUnstakeId, setIsClaimingUnstakeId] = useState<number | null>(null);
   const [isProcessingEmergency, setIsProcessingEmergency] = useState(false);
 
-  // Placeholder handlers - replace with actual wallet transactions
   const handleStake = async (amount: number) => {
     setIsStaking(true);
     console.log('Stake:', amount, 'CHEESE');
@@ -33,7 +28,7 @@ const XCheese = () => {
 
   const handleInstantUnstake = async (amount: number) => {
     setIsInstantUnstaking(true);
-    console.log('Instant unstake:', amount, 'xCHEESE (15% total: 1% fee + 14% penalty)');
+    console.log('Instant unstake:', amount, 'xCHEESE (5% penalty)');
     setTimeout(() => setIsInstantUnstaking(false), 2000);
   };
 
@@ -50,98 +45,63 @@ const XCheese = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      
-      {/* Hero Section */}
-      <section className="relative pt-24 pb-8 overflow-hidden">
-        {/* Background effects */}
-        <div className="absolute inset-0 bg-gradient-hero" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-glow opacity-50" />
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="flex flex-col items-center gap-8 w-full max-w-md">
+        {/* Wallet */}
+        <WalletButton />
         
-        {/* Grid pattern */}
-        <div 
-          className="absolute inset-0 opacity-[0.02]"
-          style={{
-            backgroundImage: `linear-gradient(hsl(var(--primary)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--primary)) 1px, transparent 1px)`,
-            backgroundSize: '50px 50px'
-          }}
+        {/* Title */}
+        <h1 className="text-3xl font-bold text-cheese-gradient tracking-wider">
+          xCHEESE
+        </h1>
+
+        {/* Emergency Status */}
+        <EmergencyStatus 
+          onProcessEmergency={handleProcessEmergency}
+          isProcessing={isProcessingEmergency}
         />
-        
-        <div className="container mx-auto px-6 relative z-10">
-          <div className="max-w-2xl">
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-full mb-4 animate-slide-up">
-              <Sparkles className="w-3 h-3 text-primary" />
-              <span className="text-xs font-medium text-primary">
-                Liquid Staking
-              </span>
-            </div>
-            
-            {/* Title */}
-            <h1 className="font-display text-4xl md:text-5xl font-bold mb-3 animate-slide-up" style={{ animationDelay: "0.1s" }}>
-              <span className="text-gradient-cheese">xCHEESE</span> Vault
-            </h1>
-            
-            {/* Subtitle */}
-            <p className="text-muted-foreground animate-slide-up" style={{ animationDelay: "0.2s" }}>
-              Stake CHEESE, receive xCHEESE. Your tokens automatically earn yield with zero effort.
-            </p>
-          </div>
+
+        {/* Stats Card */}
+        <XCheeseStats />
+
+        {/* Staking Interface */}
+        <XCheeseStaking
+          account={account}
+          onStake={handleStake}
+          onRequestUnstake={handleRequestUnstake}
+          onInstantUnstake={handleInstantUnstake}
+          onClaimUnstake={handleClaimUnstake}
+          isStaking={isStaking}
+          isUnstaking={isUnstaking}
+          isInstantUnstaking={isInstantUnstaking}
+          isClaimingUnstakeId={isClaimingUnstakeId}
+        />
+
+        {/* Info */}
+        <div className="w-full bg-card/60 backdrop-blur border border-primary/10 rounded-xl p-5 space-y-3">
+          <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-center">
+            Key Features
+          </h3>
+          <ul className="space-y-2 text-xs text-muted-foreground">
+            <li className="flex items-start gap-2">
+              <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
+              <span>70/30 split: 70% staked to cheesecheese, 30% stays liquid</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
+              <span>1% entry fee (0.5% backing + 0.5% burned) — no exit fee</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
+              <span>72-hour unstake cooldown with emergency processing</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
+              <span>5% instant unstake penalty (4% backing + 1% burned)</span>
+            </li>
+          </ul>
         </div>
-      </section>
-      
-      {/* Main Content */}
-      <section className="py-8 relative">
-        <div className="container mx-auto px-6 space-y-6">
-          {/* Emergency Status Banner */}
-          <EmergencyStatus 
-            onProcessEmergency={handleProcessEmergency}
-            isProcessing={isProcessingEmergency}
-          />
-          
-          {/* Stats */}
-          <XCheeseStats />
-          
-          {/* Staking Interface */}
-          <div className="max-w-2xl mx-auto">
-            <XCheeseStaking
-              account={account}
-              onStake={handleStake}
-              onRequestUnstake={handleRequestUnstake}
-              onInstantUnstake={handleInstantUnstake}
-              onClaimUnstake={handleClaimUnstake}
-              isStaking={isStaking}
-              isUnstaking={isUnstaking}
-              isInstantUnstaking={isInstantUnstaking}
-              isClaimingUnstakeId={isClaimingUnstakeId}
-            />
-          </div>
-          
-          {/* Info Card */}
-          <div className="max-w-2xl mx-auto mt-16">
-            <div className="bg-gradient-card p-6 rounded-2xl border border-border/50">
-              <h3 className="font-display text-lg font-semibold mb-3">Key Features</h3>
-              <ul className="space-y-3 text-sm text-muted-foreground">
-                <li className="flex items-start gap-3">
-                  <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
-                  <span>70/30 split: 70% staked to cheesecheese, 30% stays liquid</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
-                  <span>1% entry fee (0.5% backing + 0.5% burned) — no exit fee on unstakes</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="w-2 h-2 mt-1.5 rounded-full bg-primary shrink-0" />
-                  <span>72-hour unstake cooldown with emergency processing</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-      
-      <Footer />
+      </div>
     </div>
   );
 };

@@ -1,10 +1,10 @@
 import { useXCheesePendingUnstakes, EnhancedUnstakeRecord } from '@/hooks/useXCheesePendingUnstakes';
 import { formatCountdown } from '@/lib/xcheese';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Clock, CheckCircle, Coins, Wallet } from 'lucide-react';
+import { Clock, CheckCircle, Coins, Wallet, Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface PendingUnstakesProps {
   account: string | null;
@@ -22,18 +22,18 @@ export function PendingUnstakes({
 
   if (!account) {
     return (
-      <div className="text-center py-12">
-        <Wallet className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-        <p className="text-muted-foreground">Connect wallet to view pending unstakes</p>
+      <div className="text-center py-8">
+        <Wallet className="h-8 w-8 mx-auto text-muted-foreground mb-3" />
+        <p className="text-xs text-muted-foreground">Connect wallet to view pending unstakes</p>
       </div>
     );
   }
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         {[...Array(2)].map((_, i) => (
-          <Skeleton key={i} className="h-28 w-full rounded-xl" />
+          <Skeleton key={i} className="h-20 w-full rounded-lg bg-muted" />
         ))}
       </div>
     );
@@ -41,20 +41,18 @@ export function PendingUnstakes({
 
   if (error) {
     return (
-      <Card className="bg-destructive/10 border-destructive/30">
-        <CardContent className="pt-6">
-          <p className="text-destructive">Failed to load unstakes: {error}</p>
-        </CardContent>
-      </Card>
+      <div className="text-center py-6">
+        <p className="text-xs text-destructive">Failed to load unstakes: {error}</p>
+      </div>
     );
   }
 
   if (unstakes.length === 0) {
     return (
-      <div className="text-center py-12">
-        <Coins className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-        <p className="text-muted-foreground">No pending unstakes</p>
-        <p className="text-sm text-muted-foreground mt-1">
+      <div className="text-center py-8">
+        <Coins className="h-8 w-8 mx-auto text-muted-foreground mb-3" />
+        <p className="text-xs text-muted-foreground">No pending unstakes</p>
+        <p className="text-[10px] text-muted-foreground mt-1">
           Request an unstake to see it here
         </p>
       </div>
@@ -62,15 +60,15 @@ export function PendingUnstakes({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Summary */}
-      <div className="flex items-center justify-between py-2">
-        <span className="text-sm text-muted-foreground">
-          Total pending: <span className="font-mono text-foreground">{totalPendingCheese.toLocaleString(undefined, { maximumFractionDigits: 4 })}</span> CHEESE
+      <div className="flex items-center justify-between text-xs py-1">
+        <span className="text-muted-foreground">
+          Pending: <span className="font-mono text-cheese">{totalPendingCheese.toLocaleString(undefined, { maximumFractionDigits: 4 })}</span> CHEESE
         </span>
         {claimableCount > 0 && (
-          <span className="text-sm text-primary font-medium">
-            {claimableCount} ready to claim
+          <span className="text-cheese font-semibold">
+            {claimableCount} ready
           </span>
         )}
       </div>
@@ -96,52 +94,60 @@ interface UnstakeCardProps {
 
 function UnstakeCard({ unstake, onClaim, isClaiming }: UnstakeCardProps) {
   return (
-    <div className={`p-5 rounded-xl border transition-all ${
+    <div className={cn(
+      "p-3.5 rounded-xl border transition-all",
       unstake.isClaimable 
-        ? 'border-primary/30 bg-primary/5 shadow-glow-sm' 
-        : 'border-border/50 bg-muted/30'
-    }`}>
-      <div className="flex items-center justify-between mb-4">
+        ? "border-cheese/30 bg-card/60 cheese-glow-subtle" 
+        : "border-border/30 bg-muted/20"
+    )}>
+      <div className="flex items-center justify-between mb-3">
         <div>
-          <div className="font-display font-semibold text-lg">
+          <div className="font-semibold text-sm font-mono">
             {unstake.cheeseAmount.toLocaleString(undefined, { maximumFractionDigits: 4 })} 
-            <span className="text-muted-foreground ml-1 text-sm font-normal">CHEESE</span>
+            <span className="text-muted-foreground ml-1 text-xs font-normal">CHEESE</span>
           </div>
-          <div className="text-sm text-muted-foreground font-mono">
+          <div className="text-[10px] text-muted-foreground font-mono">
             from {unstake.xcheeseAmount.toLocaleString(undefined, { maximumFractionDigits: 4 })} xCHEESE
           </div>
         </div>
         
         {unstake.isClaimable ? (
-          <Button
-            variant="hero"
-            size="sm"
+          <button
             onClick={() => onClaim?.(unstake.id)}
             disabled={isClaiming}
-            className="min-w-[100px]"
+            className={cn(
+              "px-4 py-2 rounded-lg text-[10px] font-bold tracking-wider transition-all",
+              !isClaiming && "bg-cheese-gradient text-primary-foreground animate-pulse-cheese hover:cheese-glow-intense active:scale-95 cursor-pointer",
+              isClaiming && "bg-muted text-muted-foreground cursor-not-allowed"
+            )}
           >
-            {isClaiming ? 'Claiming...' : 'Claim'}
-          </Button>
+            {isClaiming ? (
+              <span className="flex items-center gap-1.5">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                CLAIMING...
+              </span>
+            ) : 'CLAIM'}
+          </button>
         ) : (
-          <div className="flex items-center gap-2 text-muted-foreground bg-muted/50 px-3 py-2 rounded-lg">
-            <Clock className="h-4 w-4" />
-            <span className="font-mono text-sm font-medium">
+          <div className="flex items-center gap-1.5 text-muted-foreground bg-muted/30 px-2.5 py-1.5 rounded-lg">
+            <Clock className="h-3 w-3" />
+            <span className="font-mono text-[10px] font-medium">
               {formatCountdown(unstake.secondsRemaining)}
             </span>
           </div>
         )}
       </div>
       
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <Progress 
           value={unstake.progressPercent} 
-          className="h-2 bg-muted/50"
+          className="h-1.5 bg-muted/30"
         />
-        <div className="flex justify-between text-xs text-muted-foreground">
+        <div className="flex justify-between text-[10px] text-muted-foreground">
           <span>Requested</span>
           <span>{unstake.isClaimable ? (
-            <span className="flex items-center gap-1 text-primary font-medium">
-              <CheckCircle className="h-3 w-3" /> Ready
+            <span className="flex items-center gap-1 text-cheese font-medium">
+              <CheckCircle className="h-2.5 w-2.5" /> Ready
             </span>
           ) : (
             <span className="font-mono">{Math.round(unstake.progressPercent)}%</span>

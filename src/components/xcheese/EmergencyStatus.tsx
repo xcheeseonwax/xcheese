@@ -1,8 +1,8 @@
 import { useXCheeseStats } from '@/hooks/useXCheeseStats';
 import { formatCountdown } from '@/lib/xcheese';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { AlertTriangle, Clock, CheckCircle } from 'lucide-react';
+import { AlertTriangle, Clock, CheckCircle, Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface EmergencyStatusProps {
   onProcessEmergency?: () => void;
@@ -15,7 +15,6 @@ export function EmergencyStatus({
 }: EmergencyStatusProps) {
   const stats = useXCheeseStats();
 
-  // Don't render if no emergency pending
   if (!stats.emergencyPending) {
     return null;
   }
@@ -23,53 +22,51 @@ export function EmergencyStatus({
   const isReady = stats.emergencyTimeRemaining === 0;
 
   return (
-    <Card className="bg-destructive/10 border-destructive/30 overflow-hidden relative">
-      <div className="absolute inset-0 bg-gradient-to-r from-destructive/5 to-transparent" />
-      <CardContent className="pt-6 relative">
-        <div className="flex items-start gap-4">
-          <div className="p-3 rounded-xl bg-destructive/20 border border-destructive/30 shrink-0">
-            <AlertTriangle className="h-6 w-6 text-destructive" />
-          </div>
-          
-          <div className="flex-1">
-            <h3 className="font-display font-semibold text-lg text-destructive">
-              Emergency Liquidity Mode
-            </h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              High unstake demand triggered an emergency withdrawal from the faucet. 
-              Once the cooldown completes, anyone can process the emergency to restore liquidity.
-            </p>
-            
-            <div className="flex items-center gap-4 mt-4">
-              {isReady ? (
-                <>
-                  <div className="flex items-center gap-2 text-primary">
-                    <CheckCircle className="h-5 w-5" />
-                    <span className="font-medium">Ready to process!</span>
-                  </div>
-                  
-                  <Button
-                    variant="hero"
-                    size="sm"
-                    onClick={onProcessEmergency}
-                    disabled={isProcessing}
-                  >
-                    {isProcessing ? 'Processing...' : 'Process Emergency'}
-                  </Button>
-                </>
-              ) : (
-                <div className="flex items-center gap-3 bg-muted/50 px-4 py-2 rounded-lg">
-                  <Clock className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <div className="text-xs text-muted-foreground">Cooldown remaining</div>
-                    <div className="font-mono font-bold text-foreground">
-                      {formatCountdown(stats.emergencyTimeRemaining)}
-                    </div>
-                  </div>
-                </div>
-              )}
+    <Card className="w-full bg-destructive/10 backdrop-blur border-destructive/30">
+      <CardContent className="p-5 space-y-3">
+        <div className="flex items-center gap-2 text-destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <h3 className="text-xs font-semibold tracking-widest uppercase">
+            Emergency Liquidity Mode
+          </h3>
+        </div>
+        
+        <p className="text-[10px] text-muted-foreground">
+          High unstake demand triggered emergency withdrawal from faucet.
+        </p>
+        
+        <div className="text-center pt-1">
+          {isReady ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-center gap-2 text-cheese">
+                <CheckCircle className="w-4 h-4" />
+                <span className="text-sm font-semibold">Ready to process!</span>
+              </div>
+              <button
+                onClick={onProcessEmergency}
+                disabled={isProcessing}
+                className={cn(
+                  "px-6 py-2.5 rounded-xl text-xs font-bold tracking-wider transition-all",
+                  !isProcessing && "bg-cheese-gradient text-primary-foreground hover:cheese-glow active:scale-95 cursor-pointer",
+                  isProcessing && "bg-muted text-muted-foreground cursor-not-allowed opacity-60"
+                )}
+              >
+                {isProcessing ? (
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    PROCESSING...
+                  </span>
+                ) : 'PROCESS EMERGENCY'}
+              </button>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center justify-center gap-2 text-muted-foreground">
+              <Clock className="w-4 h-4" />
+              <span className="text-sm">
+                Cooldown: <span className="font-mono font-semibold text-cheese">{formatCountdown(stats.emergencyTimeRemaining)}</span>
+              </span>
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>
