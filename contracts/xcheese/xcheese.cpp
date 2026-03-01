@@ -107,9 +107,11 @@ namespace xcheese {
             cfg.cheese_backing += quantity;
             cfg.liquid_reserve += quantity;
             
-            // Rebalance-up: stake surplus above 30% target
-            int64_t target_liquid = (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100;
-            if (cfg.liquid_reserve.amount > target_liquid) {
+            // Rebalance-up: stake surplus once liquid exceeds 32% (2% buffer)
+            int64_t buffer_threshold = (cfg.cheese_backing.amount * (LIQUID_PERCENT + 2)) / 100;
+            if (cfg.liquid_reserve.amount > buffer_threshold) {
+                // Stake everything above the 30% target
+                int64_t target_liquid = (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100;
                 int64_t surplus = cfg.liquid_reserve.amount - target_liquid;
                 asset surplus_amount = asset(surplus, CHEESE_SYMBOL);
                 stake_to_faucet(surplus_amount);
