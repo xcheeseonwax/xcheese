@@ -244,7 +244,7 @@ export function XCheeseStaking({
               <div className="space-y-3">
                 {/* Standard Unstake Preview */}
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Receive CHEESE (after 1% exit fee)</span>
+                  <span className="text-muted-foreground">Receive CHEESE</span>
                   <span className="text-muted-foreground font-mono text-xs">
                     1:{stats.cheesePerXCheese.toFixed(4)}
                   </span>
@@ -257,11 +257,6 @@ export function XCheeseStaking({
                     <span className="text-muted-foreground font-medium">CHEESE</span>
                   </div>
                 </div>
-                {unstakeAmountNum > 0 && (
-                  <p className="text-xs text-muted-foreground text-center">
-                    1% exit fee ({(calculateCheeseForXCheese(unstakeAmountNum, stats.config) / 0.99 * 0.01).toFixed(4)} CHEESE) stays in backing
-                  </p>
-                )}
                 {showUnstakeMinWarning && (
                   <p className="text-xs text-destructive text-center">
                     Minimum unstake is {XCHEESE_CONFIG.minUnstake} xCHEESE
