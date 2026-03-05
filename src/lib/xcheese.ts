@@ -20,9 +20,9 @@ export const XCHEESE_CONFIG = {
   faucetPercent: 70, // 70% staked to cheesecheese
   liquidPercent: 30,
   instantUnstakePenaltyPercent: 5, // 5% penalty for instant unstake
-  unstakeFeePercent: 0, // No exit fee on unstakes
-  depositFeePercent: 1, // 1% total deposit fee
-  depositBackingFeePercent: 0.5, // 0.5% goes to backing
+  unstakeBurnFeePercent: 0.5, // 0.5% burn fee on standard unstakes
+  depositFeePercent: 1.5, // 1.5% total deposit fee
+  depositBackingFeePercent: 1.0, // 1.0% goes to backing
   depositBurnFeePercent: 0.5, // 0.5% burned (sent to eosio.null)
   
   // Minimum amounts (prevent dust attacks - matches smart contract)
@@ -148,7 +148,10 @@ export function calculateCheeseForXCheese(
   config: XCheeseConfig | null
 ): number {
   const rate = calculateExchangeRate(config);
-  return xcheeseAmount * rate.cheesePerXCheese;
+  const fullValue = xcheeseAmount * rate.cheesePerXCheese;
+  // Apply 0.5% burn fee on standard unstakes
+  const burnFee = fullValue * (XCHEESE_CONFIG.unstakeBurnFeePercent / 100);
+  return fullValue - burnFee;
 }
 
 export function calculateInstantUnstakeReceive(

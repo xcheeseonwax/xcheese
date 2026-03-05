@@ -27,10 +27,14 @@ namespace xcheese {
     // Rebalance threshold: trigger emergency if liquid < 10% of backing
     static constexpr uint8_t REBALANCE_THRESHOLD_PERCENT = 10;
     
-    // Deposit fee (1% goes to backing, boosting existing holders)
-    static constexpr uint8_t DEPOSIT_FEE_PERCENT = 1;
+    // Deposit fee: 1.5% total (1% backing + 0.5% burn)
+    // Using basis points for precision (10000 = 100%)
+    static constexpr uint16_t DEPOSIT_BACKING_FEE_BPS = 100;  // 1.0%
+    static constexpr uint16_t DEPOSIT_BURN_FEE_BPS = 50;      // 0.5%
+    static constexpr uint16_t DEPOSIT_TOTAL_FEE_BPS = 150;    // 1.5%
     
-    // No exit fee on unstakes (removed)
+    // Unstake burn fee: 0.5% burned to eosio.null on standard unstakes
+    static constexpr uint16_t UNSTAKE_BURN_FEE_BPS = 50;      // 0.5%
     
     // Seconds per day for UTC day calculation
     static constexpr uint32_t SECONDS_PER_DAY = 86400;
