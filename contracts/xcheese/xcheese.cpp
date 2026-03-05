@@ -44,13 +44,11 @@ namespace xcheese {
             check(quantity.amount >= MIN_DEPOSIT_AMOUNT, 
                   "Minimum deposit is 1.0000 CHEESE");
             
-            // Calculate 1% deposit fee
-            int64_t fee_amount = (quantity.amount * DEPOSIT_FEE_PERCENT) / 100;
-            int64_t user_amount = quantity.amount - fee_amount;
-            
-            // Split fee 50/50: half to backing, half burned
-            int64_t backing_fee = fee_amount / 2;
-            int64_t burn_fee = fee_amount - backing_fee; // handles odd amounts
+            // Calculate 1.5% deposit fee (1% backing + 0.5% burn)
+            int64_t total_fee = (quantity.amount * DEPOSIT_TOTAL_FEE_BPS) / 10000;
+            int64_t burn_fee = (quantity.amount * DEPOSIT_BURN_FEE_BPS) / 10000;
+            int64_t backing_fee = total_fee - burn_fee;
+            int64_t user_amount = quantity.amount - total_fee;
             
             asset user_deposit = asset(user_amount, CHEESE_SYMBOL);
             
@@ -142,9 +140,14 @@ namespace xcheese {
             check(quantity.amount >= MIN_UNSTAKE_AMOUNT, 
                   "Minimum unstake is 1.0000 xCHEESE");
             
-            // Standard 72h cooldown unstake (no exit fee)
-            asset cheese_owed = calculate_cheese_for_xcheese(quantity, cfg);
-            check(cheese_owed.amount > 0, "Withdrawal amount too small");
+            // Standard 72h cooldown unstake with 0.5% burn fee
+            asset full_cheese_value = calculate_cheese_for_xcheese(quantity, cfg);
+            check(full_cheese_value.amount > 0, "Withdrawal amount too small");
+            
+            // Calculate 0.5% burn fee
+            int64_t burn_fee_amount = (full_cheese_value.amount * UNSTAKE_BURN_FEE_BPS) / 10000;
+            int64_t user_receives = full_cheese_value.amount - burn_fee_amount;
+            asset cheese_owed = asset(user_receives, CHEESE_SYMBOL);
             
             // Record unstake for user
             uint32_t now = current_time_point().sec_since_epoch();
@@ -159,13 +162,28 @@ namespace xcheese {
                 u.available_time = available;
             });
             
-            // Update state
+            // Update state:
+            // - cheese_backing reduced by user_receives + burn (burn leaves the system)
+            // - backing_portion of burn stays implicitly (we don't add it back)
             cfg.xcheese_supply -= quantity;
-            cfg.cheese_backing -= cheese_owed;
+            cfg.cheese_backing -= asset(user_receives + burn_fee_amount, CHEESE_SYMBOL);
             cfg.pending_unstake_total += cheese_owed;
+            cfg.liquid_reserve -= asset(burn_fee_amount, CHEESE_SYMBOL);
             
             // Retire the xCHEESE tokens
             retire_xcheese(quantity);
+            
+            // Burn 0.5% fee
+            if (burn_fee_amount > 0) {
+                asset burn_amount = asset(burn_fee_amount, CHEESE_SYMBOL);
+                action(
+                    permission_level{get_self(), "active"_n},
+                    CHEESE_CONTRACT,
+                    "transfer"_n,
+                    std::make_tuple(get_self(), BURN_ACCOUNT, burn_amount,
+                                    string("xCHEESE unstake burn fee"))
+                ).send();
+            }
             
             // Check if rebalance is needed after this unstake
             check_and_rebalance(cfg);
