@@ -21,8 +21,16 @@ export const Header = () => {
           </div>
         </Link>
         
-        {/* Wallet Button */}
-        <WalletButton />
+        {/* Navigation */}
+        <div className="flex items-center gap-4">
+          <Link
+            to="/about"
+            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors hidden sm:inline-block"
+          >
+            About
+          </Link>
+          <WalletButton />
+        </div>
       </div>
     </header>
   );
