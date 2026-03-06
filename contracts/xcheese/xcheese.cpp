@@ -58,31 +58,39 @@ namespace xcheese {
             check(xcheese_to_mint.amount > 0, "Output too small after fees");
             
             // Split user's portion: 70% to faucet, 30% to liquid reserve
-            int64_t to_faucet = (user_amount * FAUCET_PERCENT) / 100;
-            int64_t to_reserve = user_amount - to_faucet;
-            
-            // Only backing portion of fee goes to liquid reserve (burn portion leaves contract)
-            to_reserve += backing_fee;
-            
-            asset faucet_amount = asset(to_faucet, CHEESE_SYMBOL);
-            asset reserve_amount = asset(to_reserve, CHEESE_SYMBOL);
-            
-            // Backing = user deposit + backing fee (burn portion excluded)
-            asset backing_addition = asset(user_amount + backing_fee, CHEESE_SYMBOL);
-            cfg.cheese_backing += backing_addition;
-            cfg.liquid_reserve += reserve_amount;
-            cfg.staked_to_faucet += faucet_amount;
-            cfg.xcheese_supply += xcheese_to_mint;
+            // GUARD: During emergency, keep everything liquid to avoid resetting cheesecheese timer
+            if (cfg.emergency_unstake_pending) {
+                // All goes to liquid reserve — no interaction with cheesecheese
+                int64_t to_reserve = user_amount + backing_fee;
+                cfg.cheese_backing += asset(user_amount + backing_fee, CHEESE_SYMBOL);
+                cfg.liquid_reserve += asset(to_reserve, CHEESE_SYMBOL);
+                cfg.xcheese_supply += xcheese_to_mint;
+            } else {
+                // Normal 70/30 split
+                int64_t to_faucet = (user_amount * FAUCET_PERCENT) / 100;
+                int64_t to_reserve = user_amount - to_faucet;
+                
+                // Only backing portion of fee goes to liquid reserve (burn portion leaves contract)
+                to_reserve += backing_fee;
+                
+                asset faucet_amount = asset(to_faucet, CHEESE_SYMBOL);
+                asset reserve_amount = asset(to_reserve, CHEESE_SYMBOL);
+                
+                // Backing = user deposit + backing fee (burn portion excluded)
+                cfg.cheese_backing += asset(user_amount + backing_fee, CHEESE_SYMBOL);
+                cfg.liquid_reserve += reserve_amount;
+                cfg.staked_to_faucet += faucet_amount;
+                cfg.xcheese_supply += xcheese_to_mint;
+                
+                // Stake 70% to cheesecheese
+                if (faucet_amount.amount > 0) {
+                    stake_to_faucet(faucet_amount);
+                }
             
             config.set(cfg, get_self());
             
             // Issue xCHEESE to user via token contract
             issue_xcheese(from, xcheese_to_mint);
-            
-            // Stake 70% to cheesecheese
-            if (faucet_amount.amount > 0) {
-                stake_to_faucet(faucet_amount);
-            }
             
             // Burn half the fee by sending to eosio.null
             if (burn_fee > 0) {
@@ -106,15 +114,18 @@ namespace xcheese {
             cfg.liquid_reserve += quantity;
             
             // Rebalance-up: stake surplus once liquid exceeds 32% (2% buffer)
-            int64_t buffer_threshold = (cfg.cheese_backing.amount * (LIQUID_PERCENT + 2)) / 100;
-            if (cfg.liquid_reserve.amount > buffer_threshold) {
-                // Stake everything above the 30% target
-                int64_t target_liquid = (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100;
-                int64_t surplus = cfg.liquid_reserve.amount - target_liquid;
-                asset surplus_amount = asset(surplus, CHEESE_SYMBOL);
-                stake_to_faucet(surplus_amount);
-                cfg.liquid_reserve -= surplus_amount;
-                cfg.staked_to_faucet += surplus_amount;
+            // GUARD: Skip during emergency to avoid resetting cheesecheese timer
+            if (!cfg.emergency_unstake_pending) {
+                int64_t buffer_threshold = (cfg.cheese_backing.amount * (LIQUID_PERCENT + 2)) / 100;
+                if (cfg.liquid_reserve.amount > buffer_threshold) {
+                    // Stake everything above the 30% target
+                    int64_t target_liquid = (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100;
+                    int64_t surplus = cfg.liquid_reserve.amount - target_liquid;
+                    asset surplus_amount = asset(surplus, CHEESE_SYMBOL);
+                    stake_to_faucet(surplus_amount);
+                    cfg.liquid_reserve -= surplus_amount;
+                    cfg.staked_to_faucet += surplus_amount;
+                }
             }
             
             config.set(cfg, get_self());
