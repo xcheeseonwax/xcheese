@@ -15,6 +15,7 @@ import {
   ArrowDown,
   BarChart3,
 } from "lucide-react";
+import { SimulationPopup } from "@/components/xcheese/SimulationPopup";
 
 const About = () => {
   return (
@@ -378,6 +379,21 @@ const About = () => {
                 </Card>
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Simulation */}
+      <section className="py-16">
+        <div className="container mx-auto px-6">
+          <div className="max-w-3xl mx-auto text-center">
+            <h2 className="font-display text-3xl md:text-4xl font-bold mb-4">
+              Protocol <span className="text-gradient-cheese">Simulation</span>
+            </h2>
+            <p className="text-muted-foreground mb-6 max-w-xl mx-auto">
+              See a full 10-day, 5-actor simulation proving the exchange rate only goes up — with deposits, unstakes, rebalances, and drip.
+            </p>
+            <SimulationPopup />
           </div>
         </div>
       </section>
