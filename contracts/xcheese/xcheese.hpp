@@ -48,8 +48,6 @@ namespace xcheese {
     static constexpr name STAKING_CONTRACT = "cheesecheese"_n;
     static constexpr name WAXDAO_ESCROW = "waxdaoescrow"_n;
     static constexpr name BURN_ACCOUNT = "eosio.null"_n;
-    static constexpr name FAUCET_CONTRACT = "cheesefaucet"_n;
-    static constexpr uint64_t FAUCET_TOKEN_ID = 2;
     
     // xCHEESE token contract (separate standard eosio.token)
     static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheestoken"_n;
@@ -163,13 +161,6 @@ namespace xcheese {
          */
         [[eosio::action]]
         void claimescrow();
-
-        /**
-         * @brief Claim daily faucet rewards from cheesefaucet (INTERNAL)
-         * Only callable by the contract itself (bot via cron at 00:15 UTC)
-         */
-        [[eosio::action]]
-        void claimfaucet();
 
         /**
          * @brief Handle incoming CHEESE transfers (staking)

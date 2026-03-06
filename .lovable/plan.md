@@ -1,57 +1,33 @@
 
 
-# Add `claimfaucet` Action (Internal Only, Cron at 00:15 UTC)
+# Add 2% Buffer to Rebalance-Up Threshold
 
-## Overview
+## Problem
 
-Add an internal `claimfaucet` action to the xCHEESE contract that claims daily faucet rewards from `cheesefaucet`. Only callable by the contract itself (`require_auth(get_self())`). A Supabase Edge Function triggered by `pg_cron` at 00:15 UTC daily will invoke it.
+Currently, the rebalance-up triggers whenever `liquid_reserve` exceeds exactly 30% of `cheese_backing`. With frequent small incoming fees, this could fire a `stake_to_faucet` action on nearly every transfer — unnecessary overhead.
+
+## Solution
+
+Change the rebalance-up check from 30% to 32%. Only stake the surplus above 30% once the buffer is breached. This means small fee deposits accumulate in liquid reserve until it crosses 32%, then the excess above 30% gets staked in one action.
 
 ## Changes
 
-### 1. `contracts/xcheese/xcheese.hpp`
+### `contracts/xcheese/xcheese.cpp`
 
-- Add constants:
-  ```cpp
-  static constexpr name FAUCET_CONTRACT = "cheesefaucet"_n;
-  static constexpr uint64_t FAUCET_TOKEN_ID = 2;
-  ```
-- Add action declaration:
-  ```cpp
-  [[eosio::action]]
-  void claimfaucet();
-  ```
+Update the rebalance-up block in `on_cheese_transfer` (around line 110):
 
-### 2. `contracts/xcheese/xcheese.cpp`
-
-Add action (contract-auth only):
-
-```cpp
-void xcheese_contract::claimfaucet() {
-    require_auth(get_self());
-
-    config_table config(get_self(), get_self().value);
-    check(config.exists(), "Contract not initialized");
-
-    action(
-        permission_level{get_self(), "active"_n},
-        FAUCET_CONTRACT,
-        "claim"_n,
-        std::make_tuple(FAUCET_TOKEN_ID, get_self())
-    ).send();
-    // Incoming CHEESE auto-compounds via on_cheese_transfer
+```text
+// Rebalance-up: stake surplus once liquid exceeds 32% (2% buffer)
+int64_t buffer_threshold = (cfg.cheese_backing.amount * (LIQUID_PERCENT + 2)) / 100;
+if (cfg.liquid_reserve.amount > buffer_threshold) {
+    // Stake everything above the 30% target
+    int64_t target_liquid = (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100;
+    int64_t surplus = cfg.liquid_reserve.amount - target_liquid;
+    ...
 }
 ```
 
-### 3. `src/lib/xcheese.ts`
+Only the trigger threshold changes to 32%. The actual stake amount still brings liquid back down to 30%, so the reserve ratio stays optimal.
 
-Add `buildClaimFaucetAction` helper and `FAUCET_TOKEN_ID` constant for the bot.
-
-### 4. Frontend / Docs
-
-- Update `README.md` to document the daily 00:15 UTC faucet claim.
-- Update About page to mention automated daily compounding at 00:15 UTC.
-
-### 5. Supabase Cron (future deployment step)
-
-Once deployed, set up a Supabase Edge Function + `pg_cron` job scheduled at `15 0 * * *` (00:15 UTC daily) that signs and submits the `claimfaucet` transaction. This requires the bot to have a custom permission on the contract account — setup details documented in README.
+No other files need changes.
 

@@ -490,22 +490,6 @@ export function buildProcessEmergencyAction(user: string): WaxAction {
   };
 }
 
-/**
- * Build claimfaucet action (internal only - used by cron bot)
- * Claims daily faucet rewards from cheesefaucet at 00:15 UTC
- */
-export function buildClaimFaucetAction(): WaxAction {
-  return {
-    account: XCHEESE_CONFIG.contractAccount,
-    name: 'claimfaucet',
-    authorization: [{ actor: XCHEESE_CONFIG.contractAccount, permission: 'active' }],
-    data: {},
-  };
-}
-
-// Faucet token ID for CHEESE in cheesefaucet contract
-export const FAUCET_TOKEN_ID = 2;
-
 // ============================================
 // APY ESTIMATION
 // ============================================
