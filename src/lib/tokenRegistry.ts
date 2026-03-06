@@ -26,7 +26,7 @@ export const TOKEN_REGISTRY: Record<string, TokenInfo> = {
   },
   XCHEESE: {
     symbol: 'XCHEESE',
-    contract: 'xcheesewaxxx', // Update after deployment
+    contract: 'xcheesetoken',
     precision: 4,
     name: 'xCHEESE',
     description: 'Yield-bearing wrapped CHEESE - stake CHEESE, earn yield automatically',

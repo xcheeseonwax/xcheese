@@ -1,7 +1,7 @@
 # xCHEESE Token Contract Makefile
 # Standard eosio.token implementation for tradeable xCHEESE
 
-CONTRACT = xcheestoken
+CONTRACT = xcheesetoken
 CPP_FILE = $(CONTRACT).cpp
 WASM_FILE = $(CONTRACT).wasm
 ABI_FILE = $(CONTRACT).abi
@@ -32,7 +32,7 @@ deploy-mainnet:
 # Initialize token after deployment
 # Replace STAKING_CONTRACT with the xcheeseliqst account name
 init:
-	@echo "Run: cleos push action $(CONTRACT) create '[\"xcheeseliqst\", \"100000000000.0000 XCHEESE\"]' -p $(CONTRACT)@active"
+	@echo "Run: cleos push action $(CONTRACT) create '[\"xcheeseliqst\", \"21000000.0000 XCHEESE\"]' -p $(CONTRACT)@active"
 	@echo "This creates xCHEESE with xcheeseliqst as the authorized issuer"
 
 .PHONY: all clean deploy-testnet deploy-mainnet init

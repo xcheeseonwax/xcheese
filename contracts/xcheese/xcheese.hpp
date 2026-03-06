@@ -21,7 +21,6 @@ namespace xcheese {
     static constexpr uint8_t FAUCET_PERCENT = 70;
     static constexpr uint8_t LIQUID_PERCENT = 30;
     
-    // Instant unstake penalty (14%)
     // Instant unstake penalty (5%)
     static constexpr uint8_t INSTANT_UNSTAKE_PENALTY_PERCENT = 5;
     
@@ -51,7 +50,7 @@ namespace xcheese {
     static constexpr name BURN_ACCOUNT = "eosio.null"_n;
     
     // xCHEESE token contract (separate standard eosio.token)
-    static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheestoken"_n;
+    static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheesetoken"_n;
 
     // Minimum amounts (prevent dust attacks and rounding exploits)
     static constexpr int64_t MIN_DEPOSIT_AMOUNT = 10000;  // 1.0000 CHEESE
@@ -173,7 +172,7 @@ namespace xcheese {
          * @brief Handle incoming xCHEESE transfers (unstaking)
          * Users transfer xCHEESE to this contract to initiate unstake
          */
-        [[eosio::on_notify("xcheestoken::transfer")]]
+        [[eosio::on_notify("xcheesetoken::transfer")]]
         void on_xcheese_transfer(name from, name to, asset quantity, string memo);
 
     private:
