@@ -201,7 +201,7 @@ const About = () => {
                 {
                   icon: BarChart3,
                   title: "Faucet Rewards",
-                  desc: "70% of deposited CHEESE is staked to cheesecheese, earning daily faucet distributions that auto-compound into the backing.",
+                  desc: "70% of deposited CHEESE is staked to cheesecheese, earning daily faucet distributions. Rewards are automatically claimed at 00:15 UTC daily and auto-compound into the backing.",
                 },
                 {
                   icon: RefreshCw,

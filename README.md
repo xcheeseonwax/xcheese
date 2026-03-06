@@ -47,7 +47,7 @@ There are two ways to unstake:
 
 xCHEESE earns yield from three sources, all auto-compounded into the backing:
 
-1. **Faucet Rewards** — 70% of deposited CHEESE is staked to `cheesecheese`, earning daily faucet distributions
+1. **Faucet Rewards** — 70% of deposited CHEESE is staked to `cheesecheese`, earning daily faucet distributions. Rewards are automatically claimed at **00:15 UTC daily** via the `claimfaucet` action (internal, triggered by a cron bot)
 2. **WaxDAO Escrow Drip** — Inflation rewards claimed via `claimescrow` (anyone can call)
 3. **Protocol Fees** — Deposit fees (1% backing portion), instant unstake penalties (4% backing portion), and external CHEESE donations
 
