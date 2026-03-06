@@ -333,8 +333,12 @@ namespace xcheese {
             std::make_tuple(get_self())
         ).send();
         
-        // Re-stake surplus above 30% target (staking is instant)
-        int64_t target_liquid = (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100;
+        // Re-stake surplus above target (staking is instant)
+        // Keep enough liquid to cover pending claims OR 30% of backing, whichever is greater
+        int64_t target_liquid = std::max(
+            (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100,
+            cfg.pending_unstake_total.amount
+        );
         if (cfg.liquid_reserve.amount > target_liquid) {
             int64_t surplus = cfg.liquid_reserve.amount - target_liquid;
             asset surplus_amount = asset(surplus, CHEESE_SYMBOL);
@@ -444,9 +448,13 @@ namespace xcheese {
         // Never stack emergency unstakes (only one in-flight at a time)
         if (cfg.emergency_unstake_pending) return;
         
-        // Check if liquid reserve is below 10% threshold
         int64_t threshold = (cfg.cheese_backing.amount * REBALANCE_THRESHOLD_PERCENT) / 100;
-        if (cfg.liquid_reserve.amount >= threshold) return;
+        
+        // Trigger if liquid is below 10% OR below what's owed to pending claimants
+        bool low_liquidity = cfg.liquid_reserve.amount < threshold;
+        bool cant_cover_claims = cfg.liquid_reserve.amount < cfg.pending_unstake_total.amount;
+        
+        if (!low_liquidity && !cant_cover_claims) return;
         
         // Overshoot: unstake EVERYTHING from cheesecheese
         // Staking back is instant, but unstaking takes 72h

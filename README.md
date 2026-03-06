@@ -58,7 +58,7 @@ xCHEESE earns yield from three sources, all auto-compounded into the backing:
 The protocol maintains a **70/30 split**: 70% of CHEESE backing is staked to `cheesecheese` for yield, 30% is kept liquid for instant unstakes.
 
 ### Rebalance Down (Emergency Unstake)
-If liquid reserves drop below **10%** of backing (due to many instant unstakes), the contract triggers an emergency unstake from `cheesecheese`. After 72 hours, anyone can call `processemerg` to complete the rebalance.
+If liquid reserves drop below **10%** of backing, **or** if pending unstake claims exceed available liquidity, the contract triggers an emergency unstake from `cheesecheese`. After 72 hours, anyone can call `processemerg` to complete the rebalance. When re-staking surplus after emergency resolution, the contract ensures enough liquidity is retained to cover all pending claims.
 
 **Emergency Guard:** While an emergency unstake is pending, all `stake_to_faucet` calls are skipped — deposits are kept fully liquid and the rebalance-up mechanism is disabled. This prevents any interaction with `cheesecheese` from resetting the 72-hour unstake timer. The surplus is automatically re-staked when `processemerg` resolves the emergency.
 

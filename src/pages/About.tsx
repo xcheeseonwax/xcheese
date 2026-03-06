@@ -254,10 +254,12 @@ const About = () => {
                     <h3 className="font-display font-semibold">Rebalance Down</h3>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    If liquid reserves drop below <strong className="text-foreground">10%</strong> of backing, the contract triggers
-                    an emergency unstake from cheesecheese. After 72 hours, anyone can call{" "}
+                    If liquid reserves drop below <strong className="text-foreground">10%</strong> of backing, or if pending
+                    unstake claims exceed available liquidity, the contract triggers an emergency unstake
+                    from cheesecheese. After 72 hours, anyone can call{" "}
                     <code className="bg-muted px-1.5 py-0.5 rounded text-xs">processemerg</code> to complete it.
-                    During an active emergency, all deposits are kept fully liquid to protect the 72-hour unstake timer — no interactions with cheesecheese occur until the emergency resolves.
+                    During an active emergency, all deposits are kept fully liquid to protect the 72-hour unstake timer.
+                    When resolving, the contract retains enough liquidity to cover all pending claims before re-staking surplus.
                   </p>
                 </CardContent>
               </Card>
