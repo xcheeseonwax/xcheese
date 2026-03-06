@@ -205,7 +205,7 @@ const About = () => {
                 {
                   icon: RefreshCw,
                   title: "Cheese Drip",
-                  desc: "CHEESE inflation is distributed via an escrow drip, providing a guaranteed APY floor regardless of protocol activity. Anyone can call claimescrow to compound it — fully permissionless.",
+                  desc: "CHEESE inflation is distributed via an escrow drip, providing a guaranteed APY floor regardless of protocol activity. A bot auto-compounds every 6 hours, but anyone can press the Claim Drip button on the dApp to compound manually at any time — fully permissionless.",
                 },
                 {
                   icon: BarChart3,
@@ -334,7 +334,7 @@ const About = () => {
                 {
                   icon: Shield,
                   title: "No Admin Keys",
-                  desc: "All yield claims are permissionless. Anyone can call claimescrow and processemerg. No central points of failure.",
+                  desc: "All yield claims are permissionless. Anyone can press the Claim Drip button or call processemerg. A bot auto-compounds every 6 hours, but manual claims are always available. No central points of failure.",
                 },
                 {
                   icon: Coins,

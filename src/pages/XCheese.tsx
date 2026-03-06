@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
 import { EmergencyStatus } from '@/components/xcheese/EmergencyStatus';
+import { ClaimDrip } from '@/components/xcheese/ClaimDrip';
 import { WalletButton } from '@/components/WalletButton';
 import { useWallet } from '@/contexts/WalletContext';
 
@@ -13,7 +14,7 @@ const XCheese = () => {
   const [isInstantUnstaking, setIsInstantUnstaking] = useState(false);
   const [isClaimingUnstakeId, setIsClaimingUnstakeId] = useState<number | null>(null);
   const [isProcessingEmergency, setIsProcessingEmergency] = useState(false);
-
+  const [isClaimingDrip, setIsClaimingDrip] = useState(false);
   const handleStake = async (amount: number) => {
     setIsStaking(true);
     console.log('Stake:', amount, 'CHEESE');
@@ -44,6 +45,12 @@ const XCheese = () => {
     setTimeout(() => setIsProcessingEmergency(false), 2000);
   };
 
+  const handleClaimDrip = async () => {
+    setIsClaimingDrip(true);
+    console.log('Claim drip (claimescrow)');
+    setTimeout(() => setIsClaimingDrip(false), 2000);
+  };
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="flex flex-col items-center gap-8 w-full max-w-md">
@@ -63,6 +70,9 @@ const XCheese = () => {
 
         {/* Stats Card */}
         <XCheeseStats />
+
+        {/* Claim Drip */}
+        <ClaimDrip onClaimDrip={handleClaimDrip} isClaiming={isClaimingDrip} />
 
         {/* Staking Interface */}
         <XCheeseStaking
@@ -89,7 +99,7 @@ const XCheese = () => {
             </li>
             <li className="flex items-start gap-2">
               <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-              <span>1% entry fee (0.5% backing + 0.5% burned) — no exit fee</span>
+              <span>1.5% entry fee (1% backing + 0.5% nulled) — no exit fee</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
@@ -97,7 +107,7 @@ const XCheese = () => {
             </li>
             <li className="flex items-start gap-2">
               <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-              <span>5% instant unstake penalty (4% backing + 1% burned)</span>
+              <span>5% instant unstake penalty (4% backing + 1% nulled)</span>
             </li>
           </ul>
         </div>
