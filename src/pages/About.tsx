@@ -214,7 +214,12 @@ const About = () => {
                 {
                   icon: BarChart3,
                   title: "CheeseHub Revenue",
-                  desc: "Revenue from CheeseHub ecosystem contracts flows directly into the xCHEESE backing, further boosting the exchange rate: cheesefeefee (34% of revenue), cheeseads (16%), and cheeseburner (10%).",
+                  desc: "Revenue from CheeseHub ecosystem contracts flows directly into the xCHEESE backing, further boosting the exchange rate:",
+                  bullets: [
+                    "cheesefeefee — 34% of revenue",
+                    "cheeseads — 16% of revenue",
+                    "cheeseburner — 10% of revenue",
+                  ],
                 },
               ].map((item) => (
                 <Card key={item.title} className="bg-background border-border/50">
@@ -224,6 +229,13 @@ const About = () => {
                     </div>
                     <h3 className="font-display font-semibold mb-2">{item.title}</h3>
                     <p className="text-sm text-muted-foreground">{item.desc}</p>
+                    {'bullets' in item && item.bullets && (
+                      <ul className="mt-2 space-y-1 text-sm text-muted-foreground list-disc list-inside">
+                        {(item as any).bullets.map((b: string) => (
+                          <li key={b}>{b}</li>
+                        ))}
+                      </ul>
+                    )}
                   </CardContent>
                 </Card>
               ))}
