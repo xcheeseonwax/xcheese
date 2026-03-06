@@ -22,6 +22,7 @@ namespace xcheese {
     static constexpr uint8_t LIQUID_PERCENT = 30;
     
     // Instant unstake penalty (14%)
+    // Instant unstake penalty (5%)
     static constexpr uint8_t INSTANT_UNSTAKE_PENALTY_PERCENT = 5;
     
     // Rebalance threshold: trigger emergency if liquid < 10% of backing
