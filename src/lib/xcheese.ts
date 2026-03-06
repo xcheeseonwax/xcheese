@@ -10,7 +10,7 @@ export const XCHEESE_CONFIG = {
   contractAccount: 'xcheeseliqst',
   
   // xCHEESE token contract (separate standard eosio.token)
-  tokenContract: 'xcheestoken',
+  tokenContract: 'xcheesetoken',
   
   // Other token contracts
   cheeseContract: 'cheeseburger',

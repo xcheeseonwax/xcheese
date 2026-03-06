@@ -17,8 +17,8 @@ namespace xcheese {
         cfg.escrow_key = escrow_key;
         config.set(cfg, get_self());
         
-        // NOTE: Token is now managed by xcheestoken contract
-        // Run: cleos push action xcheestoken create '["xcheeseliqst", "100000000000.0000 XCHEESE"]' -p xcheestoken@active
+        // NOTE: Token is now managed by xcheesetoken contract
+        // Run: cleos push action xcheesetoken create '["xcheeseliqst", "21000000.0000 XCHEESE"]' -p xcheesetoken@active
     }
 
     // ============================================
