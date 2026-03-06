@@ -54,19 +54,20 @@ const About = () => {
                   </div>
                   <div>
                     <h2 className="font-display text-2xl font-bold mb-3">
-                      1 xCHEESE &lt; 1 CHEESE — By Design
+                      1 xCHEESE &gt; 1 CHEESE — Always
                     </h2>
                     <p className="text-muted-foreground leading-relaxed mb-4">
-                      Just like LSWAX is worth less than 1 WAX, <strong className="text-foreground">1 xCHEESE will always be worth less than 1 CHEESE</strong>.
-                      This is intentional and correct. As yield compounds into the backing pool, fewer xCHEESE
-                      are minted per CHEESE deposited. Early stakers get more xCHEESE per CHEESE, and their
-                      holdings appreciate in CHEESE-value over time.
+                      Just like 1 LSWAX is always worth more than 1 WAX, <strong className="text-foreground">1 xCHEESE will always be worth more than 1 CHEESE</strong>.
+                      This is by design. As yield compounds into the backing pool, each xCHEESE becomes redeemable
+                      for increasingly more CHEESE. Fewer xCHEESE are minted per CHEESE deposited over time,
+                      so the price of xCHEESE in CHEESE terms only goes up.
                     </p>
                     <div className="bg-muted/50 rounded-xl p-4 border border-border/50">
                       <p className="text-sm text-muted-foreground">
                         <strong className="text-foreground">Example:</strong> You deposit 100 CHEESE when the ratio is 1 xCHEESE = 1.5 CHEESE.
-                        You receive ~65.34 xCHEESE (after the 1.5% deposit fee). Months later, if the ratio grows to
-                        1 xCHEESE = 2.0 CHEESE, your 65.34 xCHEESE is now worth ~130.68 CHEESE — a 30% gain.
+                        You receive ~65.68 xCHEESE (after the 1.5% deposit fee). Months later, if the ratio grows to
+                        1 xCHEESE = 2.0 CHEESE, your 65.68 xCHEESE is now redeemable for ~131.36 CHEESE — a 31% gain
+                        without doing anything.
                       </p>
                     </div>
                   </div>
@@ -108,7 +109,7 @@ const About = () => {
                   },
                   {
                     step: "4",
-                    text: "Your deposited CHEESE is split: 70% staked to cheesecheese for yield, 30% kept liquid for instant unstakes",
+                    text: "Your deposited CHEESE is split: 70% staked to cheesecheese, 30% kept liquid for instant unstakes",
                   },
                 ].map((item) => (
                   <div key={item.step} className="flex gap-4 items-start">
@@ -192,26 +193,29 @@ const About = () => {
       <section className="py-16 bg-gradient-card border-y border-border/50">
         <div className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto">
-            <h2 className="font-display text-3xl md:text-4xl font-bold mb-10 text-center">
-              Triple <span className="text-gradient-cheese">Yield</span> Sources
+            <h2 className="font-display text-3xl md:text-4xl font-bold mb-4 text-center">
+              Yield <span className="text-gradient-cheese">Sources</span>
             </h2>
+            <p className="text-muted-foreground text-center mb-10 max-w-2xl mx-auto">
+              All yield auto-compounds into the CHEESE backing pool, increasing the exchange rate for every xCHEESE holder.
+            </p>
 
             <div className="grid md:grid-cols-3 gap-4">
               {[
                 {
-                  icon: BarChart3,
-                  title: "Faucet Rewards",
-                  desc: "70% of deposited CHEESE is staked to cheesecheese, earning daily faucet distributions that auto-compound into the backing.",
+                  icon: RefreshCw,
+                  title: "Cheese Drip",
+                  desc: "CHEESE inflation is distributed via an escrow drip, providing a guaranteed APY floor regardless of protocol activity. Anyone can call claimescrow to compound it — fully permissionless.",
                 },
                 {
-                  icon: RefreshCw,
-                  title: "Escrow Drip",
-                  desc: "WaxDAO escrow inflation rewards are periodically claimed and auto-compounded. Anyone can call claimescrow — it's fully permissionless.",
+                  icon: BarChart3,
+                  title: "CheeseHub Revenue",
+                  desc: "Revenue from CheeseHub ecosystem contracts flows directly into the xCHEESE backing, boosting APY above the drip floor: cheesefeefee (34% of revenue), cheeseads (16%), and cheeseburner (10%).",
                 },
                 {
                   icon: Flame,
                   title: "Protocol Fees",
-                  desc: "Deposit fees (1% backing), instant unstake penalties (4% backing), and external CHEESE donations all compound into the pool.",
+                  desc: "Deposit fees (1% to backing), instant unstake penalties (4% to backing), and any external CHEESE donations all compound into the pool.",
                 },
               ].map((item) => (
                 <Card key={item.title} className="bg-background border-border/50">

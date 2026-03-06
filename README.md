@@ -4,11 +4,11 @@
 
 xCHEESE is a **liquid staking token** for CHEESE on the WAX blockchain. It works similarly to how [LSWAX](https://waxdao.io) wraps WAX — you deposit CHEESE and receive xCHEESE in return. Your xCHEESE represents a share of a growing pool of CHEESE backing, so over time each xCHEESE becomes redeemable for more and more CHEESE.
 
-### Key Principle: 1 xCHEESE < 1 CHEESE (by design)
+### Key Principle: 1 xCHEESE > 1 CHEESE (always)
 
-Just like LSWAX trades at less than 1 WAX, **1 xCHEESE will always be worth less than 1 CHEESE**. This is intentional and correct. The xCHEESE supply is minted at a ratio based on the current backing, and as yield compounds into the backing pool, fewer xCHEESE are minted per CHEESE deposited. Early stakers get more xCHEESE per CHEESE, and their xCHEESE appreciates in CHEESE-value over time.
+Just like 1 LSWAX is always worth more than 1 WAX, **1 xCHEESE will always be worth more than 1 CHEESE**. This is by design. As yield compounds into the backing pool, each xCHEESE becomes redeemable for increasingly more CHEESE. Fewer xCHEESE are minted per CHEESE deposited over time, so the price of xCHEESE in CHEESE terms only goes up.
 
-**Example:** If you deposit 100 CHEESE when the ratio is 1 xCHEESE = 1.5 CHEESE, you receive ~65.34 xCHEESE (after the 1.5% deposit fee). Months later, if the ratio grows to 1 xCHEESE = 2.0 CHEESE, your 65.34 xCHEESE is now worth ~130.68 CHEESE.
+**Example:** If you deposit 100 CHEESE when the ratio is 1 xCHEESE = 1.5 CHEESE, you receive ~65.68 xCHEESE (after the 1.5% deposit fee). Months later, if the ratio grows to 1 xCHEESE = 2.0 CHEESE, your 65.68 xCHEESE is now redeemable for ~131.36 CHEESE.
 
 ---
 
@@ -21,7 +21,7 @@ Just like LSWAX trades at less than 1 WAX, **1 xCHEESE will always be worth less
    - **1.0%** goes to the backing pool (boosts the ratio for all existing holders)
    - **0.5%** is burned (sent to `eosio.null`)
 3. You receive xCHEESE tokens based on the current exchange rate
-4. Your deposited CHEESE is split: **70%** staked to `cheesecheese` (faucet) for yield, **30%** kept liquid for instant unstakes
+4. Your deposited CHEESE is split: **70%** staked to `cheesecheese`, **30%** kept liquid for instant unstakes
 
 ### Unstaking (xCHEESE → CHEESE)
 
@@ -43,12 +43,12 @@ There are two ways to unstake:
 
 ---
 
-## Triple Yield Sources
+## Yield Sources
 
 xCHEESE earns yield from three sources, all auto-compounded into the backing:
 
-1. **Faucet Rewards** — 70% of deposited CHEESE is staked to `cheesecheese`, earning daily faucet distributions
-2. **WaxDAO Escrow Drip** — Inflation rewards claimed via `claimescrow` (anyone can call)
+1. **Cheese Drip** — CHEESE inflation distributed via escrow, providing a guaranteed APY floor regardless of protocol activity. Anyone can call `claimescrow` to compound it.
+2. **CheeseHub Revenue** — Revenue from CheeseHub ecosystem contracts flows into the backing, boosting APY above the drip floor: `cheesefeefee` (34% of revenue), `cheeseads` (16% of revenue), `cheeseburner` (10% of revenue).
 3. **Protocol Fees** — Deposit fees (1% backing portion), instant unstake penalties (4% backing portion), and external CHEESE donations
 
 ---

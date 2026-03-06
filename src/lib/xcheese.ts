@@ -437,7 +437,7 @@ export function buildRequestUnstakeAction(
 }
 
 /**
- * Build action for instant unstake (1% fee + 14% penalty = 15% total)
+ * Build action for instant unstake (5% penalty: 4% to backing, 1% burned)
  * User transfers xCHEESE to staking contract with memo "instantunstake"
  */
 export function buildInstantUnstakeAction(
@@ -507,9 +507,9 @@ export function estimateAPY(
   return annualReturn * 100;
 }
 
-// Default estimated APY based on faucet rewards, donations, and entry/exit fees
+// Default estimated APY based on Cheese Drip, CheeseHub revenue, and protocol fees
 export function getEstimatedAPY(): number {
-  // Estimate based on faucet rewards, CHEESE donations, and entry/exit fees
+  // Estimate based on Cheese Drip, CheeseHub revenue, and protocol fees
   // This is a placeholder - real APY should be calculated from historical data
   return -1;
 }
