@@ -86,6 +86,7 @@ namespace xcheese {
                 if (faucet_amount.amount > 0) {
                     stake_to_faucet(faucet_amount);
                 }
+            }
             
             config.set(cfg, get_self());
             
@@ -107,6 +108,23 @@ namespace xcheese {
             // Refund from cheesecheese -- already tracked in backing as staked_to_faucet
             // Only move to liquid reserve (SECURITY: prevents double-counting backing)
             cfg.liquid_reserve += quantity;
+            
+            // After emergency refund: re-stake surplus above target
+            // This runs with CORRECT state (liquid_reserve just updated above)
+            if (!cfg.emergency_unstake_pending) {
+                int64_t target_liquid = std::max(
+                    (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100,
+                    cfg.pending_unstake_total.amount
+                );
+                if (cfg.liquid_reserve.amount > target_liquid) {
+                    int64_t surplus = cfg.liquid_reserve.amount - target_liquid;
+                    asset surplus_amount = asset(surplus, CHEESE_SYMBOL);
+                    stake_to_faucet(surplus_amount);
+                    cfg.liquid_reserve -= surplus_amount;
+                    cfg.staked_to_faucet += surplus_amount;
+                }
+            }
+            
             config.set(cfg, get_self());
         } else {
             // External donation/yield -- new backing
@@ -337,23 +355,15 @@ namespace xcheese {
             std::make_tuple(get_self())
         ).send();
         
-        // Re-stake surplus above target (staking is instant)
-        // Keep enough liquid to cover pending claims OR 30% of backing, whichever is greater
-        int64_t target_liquid = std::max(
-            (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100,
-            cfg.pending_unstake_total.amount
-        );
-        if (cfg.liquid_reserve.amount > target_liquid) {
-            int64_t surplus = cfg.liquid_reserve.amount - target_liquid;
-            asset surplus_amount = asset(surplus, CHEESE_SYMBOL);
-            stake_to_faucet(surplus_amount);
-            cfg.liquid_reserve -= surplus_amount;
-            cfg.staked_to_faucet += surplus_amount;
-        }
-        
-        // Clear emergency flag
+        // Clear emergency flag and zero out staked_to_faucet (everything was unstaked)
         cfg.emergency_unstake_pending = false;
         cfg.emergency_unstake_time = 0;
+        cfg.staked_to_faucet = asset(0, CHEESE_SYMBOL);
+        
+        // NOTE: Do NOT re-stake here. The refund inline action triggers on_cheese_transfer
+        // which updates liquid_reserve. If we read cfg and call config.set() here, we'd
+        // overwrite that update with stale data (Bug 2 fix).
+        // Re-staking is handled in on_cheese_transfer's STAKING_CONTRACT branch instead.
         
         config.set(cfg, get_self());
     }
