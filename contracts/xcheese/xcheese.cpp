@@ -146,6 +146,10 @@ namespace xcheese {
         check(config.exists(), "Contract not initialized");
         auto cfg = config.get();
         
+        // Block ALL unstakes during emergency — liquidity is reserved for resolution
+        check(!cfg.emergency_unstake_pending, 
+              "Unstaking disabled during emergency rebalance - call processemerg after 72h");
+        
         if (memo == "unstake") {
             // Enforce minimum unstake (prevent dust attacks)
             check(quantity.amount >= MIN_UNSTAKE_AMOUNT, 
