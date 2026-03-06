@@ -1,45 +1,30 @@
 
 
-# Fix: Rebalance Should Account for Pending Claims
+# Block All Unstakes During Emergency Mode
 
 ## Problem
 
-`check_and_rebalance` only triggers emergency when `liquid_reserve < 10% of backing`. But it ignores `pending_unstake_total`. If liquid is 15% of backing but pending claims exceed that amount, claims fail with "Insufficient liquidity - try processemerg" yet no emergency exists.
+During emergency mode, standard 72hr unstakes still drain `liquid_reserve` (0.5% burn fee per unstake) and inflate `pending_unstake_total`. This can worsen the liquidity crisis the emergency was triggered to solve. Blocking all exits during the temporary 72hr window is simpler and prevents snowballing.
 
 ## Changes
 
-### 1. `contracts/xcheese/xcheese.cpp` — `check_and_rebalance`
+### 1. `contracts/xcheese/xcheese.cpp` — Block both unstake paths
 
-Add a second trigger condition: also fire emergency if `liquid_reserve < pending_unstake_total`.
-
-```cpp
-void xcheese_contract::check_and_rebalance(config_s& cfg) {
-    if (cfg.emergency_unstake_pending) return;
-    
-    int64_t threshold = (cfg.cheese_backing.amount * REBALANCE_THRESHOLD_PERCENT) / 100;
-    
-    // Trigger if liquid is below 10% OR below what's owed to pending claimants
-    bool low_liquidity = cfg.liquid_reserve.amount < threshold;
-    bool cant_cover_claims = cfg.liquid_reserve.amount < cfg.pending_unstake_total.amount;
-    
-    if (!low_liquidity && !cant_cover_claims) return;
-    
-    // ... existing overshoot unstake logic
-}
-```
-
-### 2. `contracts/xcheese/xcheese.cpp` — `processemerg`
-
-When calculating how much to re-stake, ensure we keep enough liquid to cover pending claims:
+Add a guard at the top of `on_xcheese_transfer`, before the memo branching:
 
 ```cpp
-int64_t target_liquid = std::max(
-    (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100,
-    cfg.pending_unstake_total.amount
-);
+// Block ALL unstakes during emergency — liquidity is reserved for resolution
+check(!cfg.emergency_unstake_pending, 
+      "Unstaking disabled during emergency rebalance - call processemerg after 72h");
 ```
 
-### 3. Documentation
+This covers both `unstake` and `instantunstake` in one check. Users can still hold/transfer xCHEESE freely — they just can't burn it for CHEESE until the emergency resolves.
 
-Update `README.md` and `src/pages/About.tsx` to note that emergency rebalance also triggers when pending claims exceed available liquidity.
+### 2. Documentation
+
+Update `README.md` and `src/pages/About.tsx` to note that all unstaking is paused during emergency mode and resumes after `processemerg` is called.
+
+### 3. No Supabase bot
+
+`processemerg` is a WAX blockchain action requiring an on-chain transaction signature. A Supabase cron can't push this without storing a WAX private key (security risk). Since `processemerg` is public and self-incentivizing (everyone wants unstaking re-enabled), a prominent UI call-to-action on the xCHEESE page is sufficient — the `EmergencyStatus` component already exists for this.
 
