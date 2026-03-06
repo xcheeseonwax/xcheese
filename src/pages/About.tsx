@@ -202,6 +202,11 @@ const About = () => {
             <div className="grid md:grid-cols-3 gap-4">
               {[
                 {
+                  icon: Flame,
+                  title: "Protocol Fees",
+                  desc: "Deposit fees (1% to backing), instant unstake penalties (4% to backing), and any external CHEESE donations all compound into the pool.",
+                },
+                {
                   icon: RefreshCw,
                   title: "Cheese Drip",
                   desc: "Funded by 5% of annual CHEESE token inflation, distributed via an escrow drip. This guarantees the xCHEESE backing constantly increases regardless of protocol or CheeseHub activity. A bot auto-compounds every 6 hours, but anyone can press the Claim Drip button on the dApp to compound manually at any time — fully permissionless.",
@@ -210,11 +215,6 @@ const About = () => {
                   icon: BarChart3,
                   title: "CheeseHub Revenue",
                   desc: "Revenue from CheeseHub ecosystem contracts flows directly into the xCHEESE backing, further boosting the exchange rate: cheesefeefee (34% of revenue), cheeseads (16%), and cheeseburner (10%).",
-                },
-                {
-                  icon: Flame,
-                  title: "Protocol Fees",
-                  desc: "Deposit fees (1% to backing), instant unstake penalties (4% to backing), and any external CHEESE donations all compound into the pool.",
                 },
               ].map((item) => (
                 <Card key={item.title} className="bg-background border-border/50">
