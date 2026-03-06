@@ -1,7 +1,7 @@
 import { useXCheeseStats } from '@/hooks/useXCheeseStats';
 import { formatCountdown } from '@/lib/xcheese';
 import { Card, CardContent } from '@/components/ui/card';
-import { AlertTriangle, Clock, CheckCircle, Loader2 } from 'lucide-react';
+import { RefreshCw, Clock, CheckCircle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface EmergencyStatusProps {
@@ -22,17 +22,17 @@ export function EmergencyStatus({
   const isReady = stats.emergencyTimeRemaining === 0;
 
   return (
-    <Card className="w-full bg-destructive/10 backdrop-blur border-destructive/30">
+    <Card className="w-full bg-primary/5 backdrop-blur border-primary/20">
       <CardContent className="p-5 space-y-3">
-        <div className="flex items-center gap-2 text-destructive">
-          <AlertTriangle className="h-4 w-4" />
+        <div className="flex items-center gap-2 text-primary">
+          <RefreshCw className="h-4 w-4" />
           <h3 className="text-xs font-semibold tracking-widest uppercase">
-            Emergency Liquidity Mode
+            Rebalancing In Progress
           </h3>
         </div>
         
         <p className="text-[10px] text-muted-foreground">
-          Liquid reserve dropped below 10% — rebalancing from faucet staking.
+          Liquid reserve dropped below the target threshold — withdrawing from faucet staking to restore the 70/30 ratio. Unstaking is paused until this completes.
         </p>
         
         <div className="text-center pt-1">
@@ -40,7 +40,7 @@ export function EmergencyStatus({
             <div className="space-y-2">
               <div className="flex items-center justify-center gap-2 text-cheese">
                 <CheckCircle className="w-4 h-4" />
-                <span className="text-sm font-semibold">Ready to process!</span>
+                <span className="text-sm font-semibold">Ready to finalize!</span>
               </div>
               <button
                 onClick={onProcessEmergency}
@@ -56,7 +56,7 @@ export function EmergencyStatus({
                     <Loader2 className="h-3 w-3 animate-spin" />
                     PROCESSING...
                   </span>
-                ) : 'PROCESS EMERGENCY'}
+                ) : 'FINALIZE REBALANCE'}
               </button>
             </div>
           ) : (

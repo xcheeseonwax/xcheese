@@ -13,7 +13,6 @@ import {
   RefreshCw,
   Flame,
   ArrowDown,
-  AlertTriangle,
   BarChart3,
 } from "lucide-react";
 
@@ -250,17 +249,17 @@ const About = () => {
               <Card className="bg-gradient-card border-border/50">
                 <CardContent className="p-6">
                   <div className="flex items-center gap-2 mb-3">
-                    <AlertTriangle className="w-5 h-5 text-destructive" />
+                    <RefreshCw className="w-5 h-5 text-primary" />
                     <h3 className="font-display font-semibold">Rebalance Down</h3>
                   </div>
                   <p className="text-sm text-muted-foreground">
                     If liquid reserves drop below <strong className="text-foreground">10%</strong> of backing, or if pending
-                    unstake claims exceed available liquidity, the contract triggers an emergency unstake
-                    from cheesecheese. After 72 hours, anyone can call{" "}
-                    <code className="bg-muted px-1.5 py-0.5 rounded text-xs">processemerg</code> to complete it.
-                    During an active emergency, <strong className="text-foreground">all unstaking is disabled</strong> to prevent
-                    the crisis from worsening. Deposits are kept fully liquid to protect the 72-hour unstake timer.
-                    When resolving, the contract retains enough liquidity to cover all pending claims before re-staking surplus.
+                    unstake claims exceed available liquidity, the contract withdraws from cheesecheese to restore
+                    the target ratio. After a 72-hour cooldown, anyone can call{" "}
+                    <code className="bg-muted px-1.5 py-0.5 rounded text-xs">processrebal</code> to finalize.
+                    During an active rebalance, <strong className="text-foreground">unstaking is paused</strong> to
+                    keep liquidity stable while the cooldown completes. Deposits continue as normal but are kept
+                    fully liquid. Once finalized, any surplus above the target is re-staked automatically.
                   </p>
                 </CardContent>
               </Card>
@@ -338,7 +337,7 @@ const About = () => {
                 {
                   icon: Shield,
                   title: "No Admin Keys",
-                  desc: "All yield claims are permissionless. Anyone can press the Claim Drip button or call processemerg. A bot auto-compounds every 6 hours, but manual claims are always available. No central points of failure.",
+                  desc: "All yield claims are permissionless. Anyone can press the Claim Drip button or call processrebal. A bot auto-compounds every 6 hours, but manual claims are always available. No central points of failure.",
                 },
                 {
                   icon: Coins,
@@ -352,8 +351,8 @@ const About = () => {
                 },
                 {
                   icon: Clock,
-                  title: "Single Emergency",
-                  desc: "Only one emergency unstake can be in-flight at a time, preventing state corruption from stacked rebalances.",
+                  title: "Single Rebalance",
+                  desc: "Only one rebalance withdrawal can be in-flight at a time, preventing state issues from overlapping cooldowns.",
                 },
               ].map((item) => (
                 <Card key={item.title} className="bg-gradient-card border-border/50">
