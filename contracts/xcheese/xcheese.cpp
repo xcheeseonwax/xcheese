@@ -361,6 +361,25 @@ namespace xcheese {
     }
 
     // ============================================
+    // FAUCET CLAIM (INTERNAL - bot cron at 00:15 UTC)
+    // ============================================
+
+    void xcheese_contract::claimfaucet() {
+        require_auth(get_self());
+
+        config_table config(get_self(), get_self().value);
+        check(config.exists(), "Contract not initialized");
+
+        action(
+            permission_level{get_self(), "active"_n},
+            FAUCET_CONTRACT,
+            "claim"_n,
+            std::make_tuple(FAUCET_TOKEN_ID, get_self())
+        ).send();
+        // Incoming CHEESE auto-compounds via on_cheese_transfer
+    }
+
+    // ============================================
     // HELPER FUNCTIONS
     // ============================================
 
