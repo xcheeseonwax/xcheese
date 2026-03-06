@@ -205,12 +205,12 @@ const About = () => {
                 {
                   icon: RefreshCw,
                   title: "Cheese Drip",
-                  desc: "CHEESE inflation is distributed via an escrow drip, providing a guaranteed APY floor regardless of protocol activity. A bot auto-compounds every 6 hours, but anyone can press the Claim Drip button on the dApp to compound manually at any time — fully permissionless.",
+                  desc: "Funded by 5% of annual CHEESE token inflation, distributed via an escrow drip. This guarantees the xCHEESE backing constantly increases regardless of protocol or CheeseHub activity. A bot auto-compounds every 6 hours, but anyone can press the Claim Drip button on the dApp to compound manually at any time — fully permissionless.",
                 },
                 {
                   icon: BarChart3,
                   title: "CheeseHub Revenue",
-                  desc: "Revenue from CheeseHub ecosystem contracts flows directly into the xCHEESE backing, boosting APY above the drip floor: cheesefeefee (34% of revenue), cheeseads (16%), and cheeseburner (10%).",
+                  desc: "Revenue from CheeseHub ecosystem contracts flows directly into the xCHEESE backing, further boosting the exchange rate: cheesefeefee (34% of revenue), cheeseads (16%), and cheeseburner (10%).",
                 },
                 {
                   icon: Flame,
