@@ -137,7 +137,7 @@ const About = () => {
                       <h4 className="font-display font-semibold">Standard Unstake</h4>
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Select the <strong className="text-foreground">Unstake</strong> tab, choose <strong className="text-foreground">Standard</strong>, and enter your amount
+                      Switch to the Unstake tab and select <strong className="text-foreground">Standard</strong>
                     </p>
                     <ul className="space-y-2 text-sm text-muted-foreground">
                       <li className="flex items-start gap-2">
@@ -146,11 +146,11 @@ const About = () => {
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-primary mt-0.5">•</span>
-                        0.5% fee is permanently nulled
+                        0.5% null fee (sent to eosio.null)
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-primary mt-0.5">•</span>
-                        After the cooldown, return to the app and click <strong className="text-foreground">Claim</strong> on your pending unstake
+                        Claim via claimunstake after cooldown
                       </li>
                     </ul>
                   </CardContent>
@@ -164,16 +164,16 @@ const About = () => {
                       <h4 className="font-display font-semibold">Instant Unstake</h4>
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Select the <strong className="text-foreground">Unstake</strong> tab, choose <strong className="text-foreground">Instant</strong>, and enter your amount
+                      Switch to the Unstake tab and select <strong className="text-foreground">Instant</strong>
                     </p>
                     <ul className="space-y-2 text-sm text-muted-foreground">
                       <li className="flex items-start gap-2">
                         <span className="text-primary mt-0.5">•</span>
-                        CHEESE sent to your wallet immediately
+                        Immediate CHEESE payout
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-primary mt-0.5">•</span>
-                        5% penalty (4% boosts backing, 1% nulled)
+                        5% penalty (4% → backing, 1% → nulled)
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-primary mt-0.5">•</span>
