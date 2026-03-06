@@ -1,29 +1,16 @@
 
 
-# Add Public Claim Drip Button + Update Bot Schedule
+# Fix Cheese Drip Description
 
-## What's Changing
+The user is right — since the drip is 5% of CHEESE token inflation which changes yearly, it's not an "APY floor." It does however guarantee a constant increase in backing regardless of protocol activity.
 
-1. **Add a "Claim Drip" button** to the main xCHEESE page that anyone can press to compound the Cheese Drip rewards. This is a permissionless action (`claimescrow`) — if there are pending rewards, pressing it compounds them into the backing pool, increasing the xCHEESE exchange rate for everyone.
-
-2. **Update the About page** to mention the bot claims every 6 hours (not hourly), and that users can manually claim anytime via the button.
-
-3. **Fix stale fee text** on the XCheese main page — the "Key Features" section still says "1% entry fee (0.5% backing + 0.5% burned)" which should be "1.5% entry fee (1% backing + 0.5% nulled)" and "burned" references need to become "nulled".
-
-## Technical Details
-
-### `src/pages/XCheese.tsx`
-- Add `isClaimingDrip` state and `handleClaimDrip` handler (calls `claimescrow` action)
-- Add a new `ClaimDrip` component or inline card between the Stats and Staking sections with a "Claim Drip" button
-- Fix the Key Features text: update fee percentages and replace "burned" with "nulled"
-
-### New component: `src/components/xcheese/ClaimDrip.tsx`
-- Card with a brief explanation: "Compound pending Cheese Drip rewards into the backing pool"
-- A button labeled "CLAIM DRIP" that triggers `claimescrow`
-- Loading state while transaction processes
-- No wallet required to display the card, but wallet needed to sign the transaction
+## Files to Edit
 
 ### `src/pages/About.tsx`
-- Update the Cheese Drip description to mention the bot compounds every 6 hours, but anyone can claim manually at any time via the dApp
-- Update the "No Admin Keys" security card to reference the public claim button
+- Cheese Drip card: Replace "guaranteed APY floor" language with "guarantees a constant increase in backing regardless of protocol or CheeseHub activity"
+- Yield Sources intro paragraph: Remove "APY floor" reference
+- Update the Cheese Drip description to mention it's 5% of annual CHEESE token inflation
+
+### `README.md`
+- Update Cheese Drip description similarly — remove "APY floor" and replace with guaranteed backing increase language
 
