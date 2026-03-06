@@ -97,19 +97,19 @@ const About = () => {
                 {[
                   {
                     step: "1",
-                    text: "Send CHEESE to the xcheeseliqst contract with memo \"stake\"",
+                    text: "Connect your WAX wallet using the button in the top right corner",
                   },
                   {
                     step: "2",
-                    text: "A 1.5% deposit fee is applied — 1.0% goes to the backing pool (boosting the ratio for all existing holders) and 0.5% is permanently burned",
+                    text: "Enter the amount of CHEESE you want to stake on the Stake tab",
                   },
                   {
                     step: "3",
-                    text: "You receive xCHEESE tokens based on the current exchange rate",
+                    text: "A 1.5% deposit fee is applied — 1.0% goes to the backing pool (boosting the ratio for all existing holders) and 0.5% is permanently burned",
                   },
                   {
                     step: "4",
-                    text: "Your deposited CHEESE is split: 70% staked to cheesecheese, 30% kept liquid for instant unstakes",
+                    text: "Approve the transaction in your wallet and you'll receive xCHEESE tokens based on the current exchange rate",
                   },
                 ].map((item) => (
                   <div key={item.step} className="flex gap-4 items-start">
@@ -138,7 +138,7 @@ const About = () => {
                       <h4 className="font-display font-semibold">Standard Unstake</h4>
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Send xCHEESE with memo <code className="bg-muted px-1.5 py-0.5 rounded text-xs">"unstake"</code>
+                      Switch to the Unstake tab and select <strong className="text-foreground">Standard</strong>
                     </p>
                     <ul className="space-y-2 text-sm text-muted-foreground">
                       <li className="flex items-start gap-2">
@@ -165,7 +165,7 @@ const About = () => {
                       <h4 className="font-display font-semibold">Instant Unstake</h4>
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Send xCHEESE with memo <code className="bg-muted px-1.5 py-0.5 rounded text-xs">"instantunstake"</code>
+                      Switch to the Unstake tab and select <strong className="text-foreground">Instant</strong>
                     </p>
                     <ul className="space-y-2 text-sm text-muted-foreground">
                       <li className="flex items-start gap-2">
