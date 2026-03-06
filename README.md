@@ -19,7 +19,7 @@ Just like 1 LSWAX is always worth more than 1 WAX, **1 xCHEESE will always be wo
 1. You send CHEESE to the `xcheeseliqst` contract with memo `stake`
 2. A **1.5% deposit fee** is applied:
    - **1.0%** goes to the backing pool (boosts the ratio for all existing holders)
-   - **0.5%** is burned (sent to `eosio.null`)
+   - **0.5%** is nulled (sent to `eosio.null`)
 3. You receive xCHEESE tokens based on the current exchange rate
 4. Your deposited CHEESE is split: **70%** staked to `cheesecheese`, **30%** kept liquid for instant unstakes
 
@@ -29,15 +29,15 @@ There are two ways to unstake:
 
 #### Standard Unstake (72-hour cooldown)
 - Send xCHEESE to the contract with memo `unstake`
-- A **0.5% burn fee** is deducted and sent to `eosio.null`
+- A **0.5% null fee** is deducted and sent to `eosio.null`
 - Your CHEESE is locked for 72 hours, then claimable via `claimunstake`
-- No penalty beyond the burn fee
+- No penalty beyond the null fee
 
 #### Instant Unstake (immediate, 5% penalty)
 - Send xCHEESE with memo `instantunstake`
 - **5% penalty** applied to the CHEESE value:
   - **4%** stays in the backing pool (benefits all remaining holders)
-  - **1%** burned to `eosio.null`
+  - **1%** nulled to `eosio.null`
 - Requires sufficient liquid reserves
 - You receive CHEESE immediately
 
@@ -80,9 +80,9 @@ If liquid reserves exceed **32%** of backing (30% target + 2% buffer), the surpl
 
 | Action | Fee | Destination |
 |--------|-----|-------------|
-| Deposit (stake) | 1.5% total | 1.0% → backing pool, 0.5% → burned |
-| Standard Unstake | 0.5% burn | 0.5% → burned (`eosio.null`) |
-| Instant Unstake | 5% penalty | 4% → backing pool, 1% → burned |
+| Deposit (stake) | 1.5% total | 1.0% → backing pool, 0.5% → nulled |
+| Standard Unstake | 0.5% null | 0.5% → nulled (`eosio.null`) |
+| Instant Unstake | 5% penalty | 4% → backing pool, 1% → nulled |
 
 ---
 

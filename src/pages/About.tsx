@@ -105,7 +105,7 @@ const About = () => {
                   },
                   {
                     step: "3",
-                    text: "A 1.5% deposit fee is applied — 1.0% goes to the backing pool (boosting the ratio for all existing holders) and 0.5% is permanently burned",
+                    text: "A 1.5% deposit fee is applied — 1.0% goes to the backing pool (boosting the ratio for all existing holders) and 0.5% is permanently nulled",
                   },
                   {
                     step: "4",
@@ -147,7 +147,7 @@ const About = () => {
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-primary mt-0.5">•</span>
-                        0.5% burn fee (sent to eosio.null)
+                        0.5% null fee (sent to eosio.null)
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-primary mt-0.5">•</span>
@@ -174,7 +174,7 @@ const About = () => {
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-primary mt-0.5">•</span>
-                        5% penalty (4% → backing, 1% → burned)
+                        5% penalty (4% → backing, 1% → nulled)
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-primary mt-0.5">•</span>
@@ -301,17 +301,17 @@ const About = () => {
                     <tr className="border-b border-border/30">
                       <td className="p-4 font-medium text-foreground">Deposit (stake)</td>
                       <td className="p-4">1.5% total</td>
-                      <td className="p-4">1.0% → backing pool, 0.5% → burned</td>
+                      <td className="p-4">1.0% → backing pool, 0.5% → nulled</td>
                     </tr>
                     <tr className="border-b border-border/30">
                       <td className="p-4 font-medium text-foreground">Standard Unstake</td>
-                      <td className="p-4">0.5% burn</td>
-                      <td className="p-4">0.5% → burned (eosio.null)</td>
+                      <td className="p-4">0.5% null</td>
+                      <td className="p-4">0.5% → nulled (eosio.null)</td>
                     </tr>
                     <tr>
                       <td className="p-4 font-medium text-foreground">Instant Unstake</td>
                       <td className="p-4">5% penalty</td>
-                      <td className="p-4">4% → backing pool, 1% → burned</td>
+                      <td className="p-4">4% → backing pool, 1% → nulled</td>
                     </tr>
                   </tbody>
                 </table>
