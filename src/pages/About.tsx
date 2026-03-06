@@ -257,6 +257,7 @@ const About = () => {
                     If liquid reserves drop below <strong className="text-foreground">10%</strong> of backing, the contract triggers
                     an emergency unstake from cheesecheese. After 72 hours, anyone can call{" "}
                     <code className="bg-muted px-1.5 py-0.5 rounded text-xs">processemerg</code> to complete it.
+                    During an active emergency, all deposits are kept fully liquid to protect the 72-hour unstake timer — no interactions with cheesecheese occur until the emergency resolves.
                   </p>
                 </CardContent>
               </Card>
