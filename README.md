@@ -47,7 +47,7 @@ There are two ways to unstake:
 
 xCHEESE earns yield from three sources, all auto-compounded into the backing:
 
-1. **Cheese Drip** — CHEESE inflation distributed via escrow, providing a guaranteed APY floor regardless of protocol activity. Anyone can call `claimescrow` to compound it.
+1. **Cheese Drip** — Funded by 5% of annual CHEESE token inflation, distributed via escrow. This guarantees the xCHEESE backing constantly increases regardless of protocol or CheeseHub activity. Anyone can call `claimescrow` to compound it.
 2. **CheeseHub Revenue** — Revenue from CheeseHub ecosystem contracts flows into the backing, boosting APY above the drip floor: `cheesefeefee` (34% of revenue), `cheeseads` (16% of revenue), `cheeseburner` (10% of revenue).
 3. **Protocol Fees** — Deposit fees (1% backing portion), instant unstake penalties (4% backing portion), and external CHEESE donations
 
