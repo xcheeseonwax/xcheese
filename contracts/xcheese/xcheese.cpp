@@ -137,7 +137,10 @@ namespace xcheese {
                 int64_t buffer_threshold = (cfg.cheese_backing.amount * (LIQUID_PERCENT + 2)) / 100;
                 if (cfg.liquid_reserve.amount > buffer_threshold) {
                     // Stake everything above the 30% target
-                    int64_t target_liquid = (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100;
+                    int64_t target_liquid = std::max(
+                        (cfg.cheese_backing.amount * LIQUID_PERCENT) / 100,
+                        cfg.pending_unstake_total.amount
+                    );
                     int64_t surplus = cfg.liquid_reserve.amount - target_liquid;
                     asset surplus_amount = asset(surplus, CHEESE_SYMBOL);
                     stake_to_faucet(surplus_amount);
