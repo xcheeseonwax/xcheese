@@ -171,7 +171,7 @@ const About = () => {
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
-                      Full value at current exchange rate minus null fee
+                      Full value at current conversion rate minus null fee
                     </li>
                   </ul>
                 </CardContent>
