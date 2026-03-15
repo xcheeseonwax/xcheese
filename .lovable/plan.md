@@ -1,33 +1,34 @@
 
-# xCHEESE xSOV-Style Restructure — Completed
 
-All changes implemented. The protocol now follows the xSOV model:
+# Merged Plan: Security Fixes + Vote Reward Cooldown Timer
 
-- **100% liquid reserves** — no cheesecheese staking
-- **Instant redemption** — no 72h cooldown, no lockups
-- **1.5% deposit fee** (1% backing + 0.5% burned)
-- **0.5% redemption burn fee**
-- **Vote rewards** via `claimrewards` → `claimgbmvote` → Alcor swap → auto-compound
+## 1. Input Sanitization & Precision (`src/lib/xcheese.ts`)
+- Add `sanitizeAmount(amount: number): number` — validates positive, finite, ≤ 21M, truncates to 4 decimals via `Math.floor(amount * 10000) / 10000`
+- Apply in `buildMintAction` and `buildRedeemAction` before `formatAsset`
+- Fix `formatAsset` to truncate before `toFixed` to prevent floating-point over-rounding
+- Add `fetchVoterInfo(account)` — fetches `eosio::voters` table for `xcheeseliqst` to get `last_claim_time`
+- Add `CLAIM_COOLDOWN_MS = 24 * 60 * 60 * 1000`, `getTimeUntilNextClaim()`, `formatCountdown()` helpers
 
-## Vote Reward Pipeline (cheeseburner pattern)
+## 2. Fix Input Clear & MAX Button (`src/components/xcheese/XCheeseStaking.tsx`)
+- Change `onMint`/`onRedeem` props to return `Promise<boolean>` — only clear input on success
+- Remove `/1.015` from `handleMaxMint` — fee is deducted internally by contract, user sends full balance (truncated to 4 decimals)
+- Add `min="0"` and `step="0.0001"` to number inputs
 
-1. Anyone calls `claimrewards` on xcheeseliqst
-2. Contract calls `eosio::claimgbmvote` to claim WAX vote rewards
-3. WAX arrives via `on_wax_transfer`:
-   - 20% self-delegated to CPU (maintains vote weight)
-   - 80% swapped to CHEESE via Alcor (`swap.alcor`, pool 1252)
-4. CHEESE arrives via `on_cheese_transfer` without "stake" memo → auto-compounds into backing
+## 3. Amount Validation (`src/pages/XCheese.tsx`)
+- Add guards at top of `handleMint`/`handleRedeem`: `isFinite`, `> 0`, `≤ 21000000`
+- Make handlers return `Promise<boolean>` so staking component knows success/failure for input clearing
+- Already has confirmation dialogs and fresh data fetching from previous implementation
 
-## Frontend Transactions
+## 4. Claim Cooldown Timer (new: `src/hooks/useClaimCooldown.ts`)
+- Fetch voter info for `xcheeseliqst` on 30s interval
+- Run 1-second countdown via `setInterval`
+- Expose: `canClaim`, `formattedCountdown`, `isLoading`
 
-All three actions now use real WharfKit `session.transact()`:
-- **Stake**: `buildStakeAction` → CHEESE transfer with "stake" memo
-- **Unstake**: `buildUnstakeAction` → xCHEESE transfer with "unstake" memo  
-- **Claim Rewards**: `buildClaimRewardsAction` → calls `claimrewards` on contract
+## 5. ClaimRewards UI Update (`src/components/xcheese/ClaimRewards.tsx`)
+- Use `useClaimCooldown` hook
+- Disable button when `!canClaim`
+- Show "Next claim in: Xh Xm Xs" or "Ready!" below the description
 
-## Files Changed
-- `contracts/xcheese/xcheese.hpp` — Added WAX/Alcor constants, `on_wax_transfer`, `setpoolid`, `alcor_pool_id` in config
-- `contracts/xcheese/xcheese.cpp` — Implemented `claimrewards`, `on_wax_transfer`, `setpoolid`, Alcor swap logic
-- `src/lib/xcheese.ts` — Refactored with `fetchTableRows` helper, added Alcor config
-- `src/pages/XCheese.tsx` — Real WharfKit transactions with toast notifications
-- `src/hooks/useXCheeseBalance.ts` — Already has refetch capability
+## 6. Update `.lovable/plan.md`
+- Document all security fixes and cooldown timer as completed items
+
