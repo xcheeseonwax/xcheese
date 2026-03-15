@@ -61,7 +61,11 @@ export function XCheeseStaking({
     }
   };
 
-  const handleMaxMint = () => setMintAmount(balances.cheeseBalance.toString());
+  // Adjust max mint to account for 1.5% deposit fee (matching xSOV pattern)
+  const handleMaxMint = () => {
+    const feeAdjusted = Math.floor((balances.cheeseBalance / 1.015) * 10000) / 10000;
+    setMintAmount(feeAdjusted.toString());
+  };
   const handleMaxRedeem = () => setRedeemAmount(balances.xcheeseBalance.toString());
 
   const isMintDisabled = isMinting || !isValidMintAmount || mintAmountNum > balances.cheeseBalance || !account;

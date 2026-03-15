@@ -6,7 +6,11 @@ import { ClaimRewards } from '@/components/xcheese/ClaimRewards';
 import { WalletButton } from '@/components/WalletButton';
 import { useWallet } from '@/contexts/WalletContext';
 import { useXCheeseBalance } from '@/hooks/useXCheeseBalance';
-import { buildMintAction, buildRedeemAction, buildClaimRewardsAction } from '@/lib/xcheese';
+import { 
+  buildMintAction, buildRedeemAction, buildClaimRewardsAction,
+  fetchXCheeseConfig, calculateXCheeseForCheese, calculateCheeseForXCheese,
+  XCHEESE_CONFIG,
+} from '@/lib/xcheese';
 import { toast } from '@/hooks/use-toast';
 
 const XCheese = () => {
