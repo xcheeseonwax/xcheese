@@ -6,7 +6,6 @@ import { Link } from "react-router-dom";
 import {
   ArrowRight,
   Coins,
-  TrendingUp,
   Shield,
   Zap,
   Clock,
@@ -14,8 +13,8 @@ import {
   Flame,
   ArrowDown,
   BarChart3,
+  Users,
 } from "lucide-react";
-import { SimulationPopup } from "@/components/xcheese/SimulationPopup";
 
 const About = () => {
   return (
@@ -32,16 +31,16 @@ const About = () => {
               What is <span className="text-gradient-cheese">xCHEESE</span>?
             </h1>
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-              xCHEESE is a liquid wrapper token for CHEESE on the WAX blockchain.
-              Deposit CHEESE to mint xCHEESE — your share grows in value over time
-              as protocol fees and vote rewards compound into the backing.
+              xCHEESE is the governance token of CheeseDAO on the WAX blockchain.
+              It is minted by depositing CHEESE into a backing pool and can be
+              redeemed at any time.
             </p>
           </div>
         </div>
         <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent" />
       </section>
 
-      {/* Key Principle */}
+      {/* Governance */}
       <section className="py-16">
         <div className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto">
@@ -50,27 +49,50 @@ const About = () => {
               <CardContent className="p-8">
                 <div className="flex items-start gap-4">
                   <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center shrink-0">
-                    <TrendingUp className="w-7 h-7 text-primary" />
+                    <Users className="w-7 h-7 text-primary" />
                   </div>
                   <div>
                     <h2 className="font-display text-2xl font-bold mb-3">
-                      1 xCHEESE &gt; 1 CHEESE — Always
+                      CheeseDAO Governance
                     </h2>
                     <p className="text-muted-foreground leading-relaxed mb-4">
-                      Just like 1 LSWAX is always worth more than 1 WAX, <strong className="text-foreground">1 xCHEESE will always be worth more than 1 CHEESE</strong>.
-                      This is by design. As fees and rewards compound into the backing pool, each xCHEESE becomes redeemable
-                      for increasingly more CHEESE. Fewer xCHEESE are minted per CHEESE deposited over time,
-                      so the price of xCHEESE in CHEESE terms only goes up.
+                      xCHEESE holders participate in CheeseDAO governance.
+                      Holding xCHEESE represents a voice in the direction of the
+                      CHEESE ecosystem — from protocol parameters to treasury
+                      decisions.
                     </p>
-                    <div className="bg-muted/50 rounded-xl p-4 border border-border/50">
-                      <p className="text-sm text-muted-foreground">
-                        <strong className="text-foreground">Example:</strong> You deposit 100 CHEESE when the ratio is 1 xCHEESE = 1.5 CHEESE.
-                        You receive ~65.68 xCHEESE (after the 1.5% deposit fee). Months later, if the ratio grows to
-                        1 xCHEESE = 2.0 CHEESE, your 65.68 xCHEESE is now redeemable for ~131.36 CHEESE — a 31% gain
-                        without doing anything.
-                      </p>
-                    </div>
                   </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Exchange Rate Mechanics */}
+      <section className="py-16 bg-gradient-card border-y border-border/50">
+        <div className="container mx-auto px-6">
+          <div className="max-w-3xl mx-auto">
+            <Card className="bg-background border-border/50 overflow-hidden relative">
+              <CardContent className="p-8">
+                <h2 className="font-display text-2xl font-bold mb-3">
+                  Exchange Rate Mechanics
+                </h2>
+                <p className="text-muted-foreground leading-relaxed mb-4">
+                  The exchange rate between xCHEESE and CHEESE is determined by
+                  the ratio of CHEESE in the backing pool to total xCHEESE in
+                  circulation. As protocol fees are processed, this ratio may
+                  change.
+                </p>
+                <div className="bg-muted/50 rounded-xl p-4 border border-border/50">
+                  <p className="text-sm text-muted-foreground">
+                    <strong className="text-foreground">Example:</strong> You
+                    deposit 100 CHEESE when the ratio is 1 xCHEESE = 1.5 CHEESE.
+                    You receive ~65.68 xCHEESE (after the 1.5% deposit fee). If
+                    the ratio later updates to 1 xCHEESE = 2.0 CHEESE, your
+                    65.68 xCHEESE would be redeemable for ~131.36 CHEESE based on
+                    the updated ratio.
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -105,7 +127,7 @@ const About = () => {
                   },
                   {
                     step: "3",
-                    text: "A 1.5% deposit fee is applied — 1.0% goes to the backing pool (boosting the ratio for all existing holders) and 0.5% is permanently nulled",
+                    text: "A 1.5% deposit fee is applied — 1.0% flows to the backing pool and 0.5% is permanently nulled",
                   },
                   {
                     step: "4",
@@ -159,15 +181,15 @@ const About = () => {
         </div>
       </section>
 
-      {/* Backing Growth Sources */}
+      {/* Protocol Mechanics */}
       <section className="py-16 bg-gradient-card border-y border-border/50">
         <div className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto">
             <h2 className="font-display text-3xl md:text-4xl font-bold mb-4 text-center">
-              Backing <span className="text-gradient-cheese">Growth</span>
+              Protocol <span className="text-gradient-cheese">Mechanics</span>
             </h2>
             <p className="text-muted-foreground text-center mb-10 max-w-2xl mx-auto">
-              Multiple sources compound into the CHEESE backing pool, increasing the exchange rate for every xCHEESE holder.
+              The backing pool receives CHEESE from several protocol operations.
             </p>
 
             <div className="grid md:grid-cols-3 gap-4">
@@ -175,17 +197,17 @@ const About = () => {
                 {
                   icon: Flame,
                   title: "Protocol Fees",
-                  desc: "Deposit fees (1% to backing) and any external CHEESE donations all compound into the pool.",
+                  desc: "Deposit fees (1% to backing) and any external CHEESE transfers flow into the backing pool.",
                 },
                 {
                   icon: RefreshCw,
                   title: "Vote Rewards",
-                  desc: "WAX vote rewards are claimed, swapped to CHEESE via Alcor, and added to backing. Anyone can trigger this — fully permissionless.",
+                  desc: "WAX vote rewards are claimed, swapped to CHEESE via Alcor, and directed to the backing pool. Anyone can trigger this — fully permissionless.",
                 },
                 {
                   icon: BarChart3,
                   title: "CheeseHub Revenue",
-                  desc: "Revenue from CheeseHub ecosystem contracts flows directly into the xCHEESE backing, further boosting the exchange rate:",
+                  desc: "Revenue from CheeseHub ecosystem contracts flows into the xCHEESE backing pool:",
                   bullets: [
                     "cheesefeefee — 34% of revenue",
                     "cheeseads — 16% of revenue",
@@ -280,7 +302,7 @@ const About = () => {
                 {
                   icon: Clock,
                   title: "100% Reserve",
-                  desc: "All CHEESE backing is held liquid in the contract. Instant redemption guaranteed at the current exchange rate.",
+                  desc: "All CHEESE backing is held liquid in the contract. Instant redemption at the current exchange rate.",
                 },
               ].map((item) => (
                 <Card key={item.title} className="bg-gradient-card border-border/50">
@@ -298,27 +320,12 @@ const About = () => {
         </div>
       </section>
 
-      {/* Simulation */}
-      <section className="py-16">
-        <div className="container mx-auto px-6">
-          <div className="max-w-3xl mx-auto text-center">
-            <h2 className="font-display text-3xl md:text-4xl font-bold mb-4">
-              Protocol <span className="text-gradient-cheese">Simulation</span>
-            </h2>
-            <p className="text-muted-foreground mb-6 max-w-xl mx-auto">
-              See a full 10-day, 5-actor simulation proving the exchange rate only goes up — with deposits, redemptions, and vote rewards.
-            </p>
-            <SimulationPopup />
-          </div>
-        </div>
-      </section>
-
       {/* CTA */}
       <section className="py-20 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-glow opacity-50" />
         <div className="container mx-auto px-6 relative z-10 text-center">
           <h2 className="font-display text-3xl md:text-4xl font-bold mb-6">
-            Ready to Grow Your <span className="text-gradient-cheese">CHEESE</span>?
+            Get Started with <span className="text-gradient-cheese">xCHEESE</span>
           </h2>
           <Link to="/">
             <Button variant="hero" size="xl" className="gap-2 group">
