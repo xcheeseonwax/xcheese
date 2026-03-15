@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Header } from '@/components/Header';
 import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
 import { ClaimRewards } from '@/components/xcheese/ClaimRewards';
@@ -65,9 +66,10 @@ const XCheese = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+    <div className="flex min-h-screen flex-col bg-background">
+      <Header />
+      <div className="flex flex-1 items-center justify-center p-4 pt-20">
       <div className="flex flex-col items-center gap-8 w-full max-w-md">
-        <WalletButton />
         
         <h1 className="text-3xl font-bold text-cheese-gradient tracking-wider">
           xCHEESE
@@ -108,6 +110,7 @@ const XCheese = () => {
             </li>
           </ul>
         </div>
+      </div>
       </div>
     </div>
   );
