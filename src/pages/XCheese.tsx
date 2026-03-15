@@ -115,5 +115,6 @@ const XCheese = () => {
       </div>
     </div>
   );
+};
 
 export default XCheese;
