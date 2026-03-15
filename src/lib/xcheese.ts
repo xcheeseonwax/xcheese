@@ -236,3 +236,60 @@ export function buildClaimRewardsAction(user: string): WaxAction {
     data: {},
   };
 }
+
+// ============================================
+// VOTE REWARD COOLDOWN (cheese.null pattern)
+// ============================================
+
+export const CLAIM_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+export interface VoterInfo {
+  owner: string;
+  last_claim_time: string;
+  [key: string]: unknown;
+}
+
+export async function fetchVoterInfo(account: string): Promise<VoterInfo | null> {
+  for (const rpcUrl of XCHEESE_CONFIG.rpcEndpoints) {
+    try {
+      const response = await fetchWithTimeout(
+        `${rpcUrl}/v1/chain/get_table_rows`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: 'eosio',
+            scope: 'eosio',
+            table: 'voters',
+            lower_bound: account,
+            upper_bound: account,
+            limit: 1,
+            json: true,
+          }),
+        },
+        5000
+      );
+      if (!response.ok) continue;
+      const data = await response.json();
+      if (data.rows && data.rows.length > 0) return data.rows[0];
+      return null;
+    } catch (error) {
+      console.warn(`Failed to fetch voter info from ${rpcUrl}:`, error);
+    }
+  }
+  return null;
+}
+
+export function getTimeUntilNextClaim(lastClaimTimeMicro: number): number {
+  const lastClaimMs = lastClaimTimeMicro / 1000;
+  const nextClaimMs = lastClaimMs + CLAIM_COOLDOWN_MS;
+  return Math.max(0, nextClaimMs - Date.now());
+}
+
+export function formatCountdown(ms: number): string {
+  if (ms <= 0) return 'Ready!';
+  const hours = Math.floor(ms / (1000 * 60 * 60));
+  const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((ms % (1000 * 60)) / 1000);
+  return `${hours}h ${minutes}m ${seconds}s`;
+}
