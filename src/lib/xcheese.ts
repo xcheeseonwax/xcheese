@@ -16,7 +16,7 @@ export const XCHEESE_CONFIG = {
   depositFeePercent: 1.5,
   depositBackingFeePercent: 1.0,
   depositBurnFeePercent: 0.5,
-  redeemBurnFeePercent: 0.5,
+  redeemBurnFeePercent: 0.1,
 
   // Minimums
   minDeposit: 1.0,

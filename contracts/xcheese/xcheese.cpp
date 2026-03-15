@@ -113,7 +113,7 @@ namespace xcheese {
         asset full_cheese_value = calculate_cheese_for_xcheese(quantity, cfg);
         check(full_cheese_value.amount > 0, "Withdrawal amount too small");
         
-        // 0.5% burn fee on redemption
+        // 0.1% burn fee on redemption
         int64_t burn_fee_amount = (full_cheese_value.amount * REDEEM_BURN_FEE_BPS) / 10000;
         int64_t user_receives = full_cheese_value.amount - burn_fee_amount;
         

@@ -19,8 +19,8 @@ namespace xcheese {
     static constexpr uint16_t DEPOSIT_BURN_FEE_BPS = 50;      // 0.5%
     static constexpr uint16_t DEPOSIT_TOTAL_FEE_BPS = 150;    // 1.5%
     
-    // Redemption burn fee: 0.5% burned to eosio.null
-    static constexpr uint16_t REDEEM_BURN_FEE_BPS = 50;       // 0.5%
+    // Redemption burn fee: 0.1% burned to eosio.null
+    static constexpr uint16_t REDEEM_BURN_FEE_BPS = 10;       // 0.1%
     
     // Token symbols
     static constexpr symbol CHEESE_SYMBOL = symbol("CHEESE", 4);
