@@ -4,45 +4,31 @@ import { useXCheeseBalance } from '@/hooks/useXCheeseBalance';
 import { 
   calculateXCheeseForCheese, 
   calculateCheeseForXCheese,
-  calculateInstantUnstakeReceive,
-  canInstantUnstake,
   XCHEESE_CONFIG,
 } from '@/lib/xcheese';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PendingUnstakes } from './PendingUnstakes';
 import { cn } from '@/lib/utils';
 import { 
   ArrowDown, 
-  Clock, 
-  TrendingUp,
-  Bolt,
   Loader2
 } from 'lucide-react';
 
 interface XCheeseStakingProps {
   account: string | null;
   onStake?: (amount: number) => void;
-  onRequestUnstake?: (amount: number) => void;
-  onInstantUnstake?: (amount: number) => void;
-  onClaimUnstake?: (unstakeId: number) => void;
+  onUnstake?: (amount: number) => void;
   isStaking?: boolean;
   isUnstaking?: boolean;
-  isInstantUnstaking?: boolean;
-  isClaimingUnstakeId?: number | null;
 }
 
 export function XCheeseStaking({
   account,
   onStake,
-  onRequestUnstake,
-  onInstantUnstake,
-  onClaimUnstake,
+  onUnstake,
   isStaking = false,
   isUnstaking = false,
-  isInstantUnstaking = false,
-  isClaimingUnstakeId = null,
 }: XCheeseStakingProps) {
   const stats = useXCheeseStats();
   const balances = useXCheeseBalance(account);
@@ -60,9 +46,6 @@ export function XCheeseStaking({
   const isValidUnstakeAmount = unstakeAmountNum >= XCHEESE_CONFIG.minUnstake;
   const showStakeMinWarning = stakeAmountNum > 0 && !isValidStakeAmount;
   const showUnstakeMinWarning = unstakeAmountNum > 0 && !isValidUnstakeAmount;
-  
-  const instantUnstakeResult = calculateInstantUnstakeReceive(unstakeAmountNum, stats.config);
-  const canDoInstantUnstake = canInstantUnstake(unstakeAmountNum, stats.config) && unstakeAmountNum > 0;
 
   const handleStake = () => {
     if (stakeAmountNum > 0 && onStake) {
@@ -71,16 +54,9 @@ export function XCheeseStaking({
     }
   };
 
-  const handleRequestUnstake = () => {
-    if (unstakeAmountNum > 0 && onRequestUnstake) {
-      onRequestUnstake(unstakeAmountNum);
-      setUnstakeAmount('');
-    }
-  };
-
-  const handleInstantUnstake = () => {
-    if (unstakeAmountNum > 0 && onInstantUnstake && canDoInstantUnstake) {
-      onInstantUnstake(unstakeAmountNum);
+  const handleUnstake = () => {
+    if (unstakeAmountNum > 0 && onUnstake) {
+      onUnstake(unstakeAmountNum);
       setUnstakeAmount('');
     }
   };
@@ -90,21 +66,17 @@ export function XCheeseStaking({
 
   const isStakeDisabled = isStaking || !isValidStakeAmount || stakeAmountNum > balances.cheeseBalance || !account;
   const isUnstakeDisabled = isUnstaking || !isValidUnstakeAmount || unstakeAmountNum > balances.xcheeseBalance || !account;
-  const isInstantDisabled = isInstantUnstaking || !canDoInstantUnstake || !isValidUnstakeAmount || unstakeAmountNum > balances.xcheeseBalance || !account;
 
   return (
     <Card className="w-full bg-card/80 backdrop-blur border-primary/20 cheese-glow-subtle">
       <Tabs defaultValue="stake" className="w-full">
         <div className="p-4 pb-0">
-          <TabsList className="grid w-full grid-cols-3 bg-muted/50">
+          <TabsList className="grid w-full grid-cols-2 bg-muted/50">
             <TabsTrigger value="stake" className="data-[state=active]:bg-card text-xs">
               Stake
             </TabsTrigger>
             <TabsTrigger value="unstake" className="data-[state=active]:bg-card text-xs">
               Unstake
-            </TabsTrigger>
-            <TabsTrigger value="pending" className="data-[state=active]:bg-card text-xs">
-              Pending
             </TabsTrigger>
           </TabsList>
         </div>
@@ -150,7 +122,7 @@ export function XCheeseStaking({
               </div>
               {stakeAmountNum > 0 && (
                 <p className="text-[10px] text-muted-foreground text-center">
-                  1% fee ({(stakeAmountNum * 0.01).toFixed(4)} CHEESE) — 0.5% backing, 0.5% burned
+                  1.5% fee — 1% to backing, 0.5% burned
                 </p>
               )}
               {showStakeMinWarning && (
@@ -158,12 +130,6 @@ export function XCheeseStaking({
                   Minimum deposit is {XCHEESE_CONFIG.minDeposit} CHEESE
                 </p>
               )}
-            </div>
-
-            {/* APY info */}
-            <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/20 rounded-lg p-2.5">
-              <TrendingUp className="w-3.5 h-3.5 text-cheese shrink-0" />
-              <span>Earn ~<span className="text-cheese font-semibold">{stats.estimatedAPY < 0 ? '-%' : `${stats.estimatedAPY.toFixed(1)}%`}</span> APY — auto-compounding</span>
             </div>
             
             <button
@@ -237,6 +203,11 @@ export function XCheeseStaking({
                   <span className="text-xs text-muted-foreground">CHEESE</span>
                 </div>
               </div>
+              {unstakeAmountNum > 0 && (
+                <p className="text-[10px] text-muted-foreground text-center">
+                  0.5% burn fee — instant redemption, no cooldown
+                </p>
+              )}
               {showUnstakeMinWarning && (
                 <p className="text-[10px] text-destructive text-center">
                   Minimum unstake is {XCHEESE_CONFIG.minUnstake} xCHEESE
@@ -244,102 +215,37 @@ export function XCheeseStaking({
               )}
             </div>
             
-            {/* Instant Unstake */}
-            <div className={cn(
-              "p-3.5 rounded-xl border transition-all",
-              canDoInstantUnstake 
-                ? "border-cheese/30 bg-card/60" 
-                : "border-border/30 bg-muted/20 opacity-60"
-            )}>
-              <div className="flex items-center gap-2 mb-2">
-                <Bolt className={cn("h-4 w-4", canDoInstantUnstake ? "text-cheese" : "text-muted-foreground")} />
-                <span className="text-xs font-semibold">Instant Unstake</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-destructive/10 text-destructive font-medium ml-auto">
-                  -{XCHEESE_CONFIG.instantUnstakePenaltyPercent}%
-                </span>
-              </div>
-              
-              {unstakeAmountNum > 0 && (
-                <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="text-muted-foreground">You receive:</span>
-                  <span className="font-mono font-bold text-cheese">
-                    {instantUnstakeResult.receive.toLocaleString(undefined, { maximumFractionDigits: 4 })} CHEESE
-                  </span>
-                </div>
+            <button
+              onClick={handleUnstake}
+              disabled={isUnstakeDisabled}
+              className={cn(
+                "relative w-full px-6 py-3.5 rounded-xl",
+                "text-primary-foreground font-bold text-sm tracking-wider",
+                "transition-all duration-150 ease-out",
+                "focus:outline-none focus:ring-4 focus:ring-primary/50",
+                "select-none",
+                !isUnstakeDisabled && [
+                  "bg-cheese-gradient hover:bg-cheese-gradient-hover",
+                  "animate-pulse-cheese hover:cheese-glow-intense",
+                  "active:scale-95 cursor-pointer",
+                ],
+                isUnstakeDisabled && [
+                  "bg-muted text-muted-foreground cursor-not-allowed opacity-60"
+                ]
               )}
-              
-              <button
-                onClick={handleInstantUnstake}
-                disabled={isInstantDisabled}
-                className={cn(
-                  "w-full px-4 py-2.5 rounded-lg text-xs font-bold tracking-wider transition-all",
-                  !isInstantDisabled && [
-                    "bg-cheese-gradient text-primary-foreground hover:cheese-glow active:scale-95 cursor-pointer",
-                  ],
-                  isInstantDisabled && [
-                    "bg-muted text-muted-foreground cursor-not-allowed opacity-60"
-                  ]
-                )}
-              >
-                {isInstantUnstaking ? (
+            >
+              <span className="relative z-10 drop-shadow-lg">
+                {!account ? 'Connect Wallet' : isUnstaking ? (
                   <span className="flex items-center justify-center gap-2">
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                    PROCESSING...
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    UNSTAKING...
                   </span>
-                ) : !canDoInstantUnstake && unstakeAmountNum > 0 ? (
-                  'INSUFFICIENT LIQUIDITY'
-                ) : (
-                  'INSTANT UNSTAKE'
-                )}
-              </button>
-            </div>
-
-            {/* Standard Unstake */}
-            <div className="p-3.5 rounded-xl border border-border/30 bg-muted/20">
-              <div className="flex items-center gap-2 mb-2">
-                <Clock className="h-4 w-4 text-muted-foreground" />
-                <span className="text-xs font-semibold">Standard Unstake</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium ml-auto">
-                  72h wait
-                </span>
-              </div>
-              <p className="text-[10px] text-muted-foreground mb-2">
-                No fee — full value after 72-hour cooldown
-              </p>
-              
-              <button
-                onClick={handleRequestUnstake}
-                disabled={isUnstakeDisabled}
-                className={cn(
-                  "w-full px-4 py-2.5 rounded-lg text-xs font-bold tracking-wider transition-all",
-                  "border border-primary/30",
-                  !isUnstakeDisabled && [
-                    "text-cheese hover:bg-primary/10 active:scale-95 cursor-pointer",
-                  ],
-                  isUnstakeDisabled && [
-                    "text-muted-foreground cursor-not-allowed opacity-60"
-                  ]
-                )}
-              >
-                {isUnstaking ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                    PROCESSING...
-                  </span>
-                ) : (
-                  'REQUEST UNSTAKE (72H)'
-                )}
-              </button>
-            </div>
-          </TabsContent>
-          
-          {/* Pending Tab */}
-          <TabsContent value="pending" className="mt-0">
-            <PendingUnstakes 
-              account={account} 
-              onClaimUnstake={onClaimUnstake}
-              isClaimingId={isClaimingUnstakeId}
-            />
+                ) : 'UNSTAKE'}
+              </span>
+              {!isUnstakeDisabled && (
+                <div className="absolute inset-0 rounded-xl bg-gradient-to-t from-transparent via-transparent to-white/20 pointer-events-none" />
+              )}
+            </button>
           </TabsContent>
         </CardContent>
       </Tabs>

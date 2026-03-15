@@ -1,7 +1,7 @@
 import { useXCheeseStats } from '@/hooks/useXCheeseStats';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { RefreshCw, TrendingUp, PiggyBank, Repeat } from 'lucide-react';
+import { RefreshCw, PiggyBank, Repeat } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function XCheeseStats() {
@@ -28,7 +28,7 @@ export function XCheeseStats() {
 
         {/* Stats Grid */}
         {!stats.isLoading && !stats.error && (
-          <div className="grid grid-cols-3 gap-3 pt-2">
+          <div className="grid grid-cols-2 gap-3 pt-2">
             {/* TVL */}
             <div className="text-center space-y-1">
               <div className="flex items-center justify-center gap-1.5 text-muted-foreground">
@@ -39,18 +39,6 @@ export function XCheeseStats() {
                 {stats.totalBacking.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </p>
               <p className="text-xs text-muted-foreground">CHEESE</p>
-            </div>
-
-            {/* APY */}
-            <div className="text-center space-y-1">
-              <div className="flex items-center justify-center gap-1.5 text-muted-foreground">
-                <TrendingUp className="w-3 h-3" />
-                <span className="text-xs font-medium">Est. APY</span>
-              </div>
-              <p className="text-sm font-semibold text-cheese">
-                {stats.estimatedAPY < 0 ? '-%' : `${stats.estimatedAPY.toFixed(1)}%`}
-              </p>
-              <p className="text-xs text-muted-foreground">Auto-compound</p>
             </div>
 
             {/* Supply */}
@@ -67,21 +55,9 @@ export function XCheeseStats() {
           </div>
         )}
 
-        {/* Divider */}
-        <div className="border-t border-primary/10" />
-
-        {/* Liquid Reserve Info */}
-        {!stats.isLoading && !stats.error && (
-          <div className="text-center">
-            <p className="text-xs text-muted-foreground">
-              Liquid Reserve: <span className="font-semibold text-cheese font-mono">{stats.liquidReserve.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span> CHEESE
-            </p>
-          </div>
-        )}
-
         {/* Refresh */}
         <button
-          onClick={() => {/* stats auto-refresh */}}
+          onClick={() => stats.refetch()}
           disabled={stats.isLoading}
           className={cn(
             "flex items-center justify-center gap-2 mx-auto",
