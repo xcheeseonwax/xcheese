@@ -39,14 +39,14 @@ namespace xcheese {
     // Alcor DEX
     static constexpr name ALCOR_SWAP_CONTRACT = "swap.alcor"_n;
     
-    // WAX vote reward CPU staking split (basis points)
-    // 20% staked to CPU (maintains vote weight), 80% swapped to CHEESE
+    // WAX vote reward CPU delegation split (basis points)
+    // 20% delegated to CPU (maintains vote weight), 80% swapped to CHEESE
     static constexpr uint16_t CPU_STAKE_BPS = 2000;   // 20%
 
     // Minimum amounts
     static constexpr int64_t MIN_DEPOSIT_AMOUNT = 10000;  // 1.0000 CHEESE
     static constexpr int64_t MIN_UNSTAKE_AMOUNT = 10000;  // 1.0000 xCHEESE
-    
+
     // Memo length limit
     static constexpr uint32_t MAX_MEMO_LENGTH = 256;
 
@@ -97,14 +97,14 @@ namespace xcheese {
         void setpoolid(uint64_t pool_id);
 
         /**
-         * @brief Claim WAX vote rewards, stake 20% CPU, swap 80% to CHEESE via Alcor
+         * @brief Claim WAX vote rewards, delegate 20% CPU, swap 80% to CHEESE via Alcor
          * Anyone can call — public action
          */
         [[eosio::action]]
         void claimrewards();
 
         /**
-         * @brief Handle incoming CHEESE transfers (staking / donations)
+         * @brief Handle incoming CHEESE transfers (minting / donations)
          */
         [[eosio::on_notify("cheeseburger::transfer")]]
         void on_cheese_transfer(name from, name to, asset quantity, string memo);
@@ -116,7 +116,7 @@ namespace xcheese {
         void on_xcheese_transfer(name from, name to, asset quantity, string memo);
 
         /**
-         * @brief Handle incoming WAX from vote rewards — stake CPU + swap to CHEESE
+         * @brief Handle incoming WAX from vote rewards — delegate CPU + swap to CHEESE
          */
         [[eosio::on_notify("eosio.token::transfer")]]
         void on_wax_transfer(name from, name to, asset quantity, string memo);

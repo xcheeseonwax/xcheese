@@ -11,7 +11,7 @@ export interface XCheeseBalanceData {
   // xCHEESE balance
   xcheeseBalance: number;
   
-  // CHEESE balance (for staking)
+  // CHEESE balance (for minting)
   cheeseBalance: number;
   
   // xCHEESE value in CHEESE at current rate

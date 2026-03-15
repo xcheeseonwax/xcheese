@@ -1,4 +1,4 @@
-// xCHEESE Liquid Staking - Frontend Library
+// xCHEESE Liquid Wrapper - Frontend Library
 // xSOV-style model: 100% liquid, instant redemption, no lockups
 
 // ============================================
@@ -20,7 +20,7 @@ export const XCHEESE_CONFIG = {
 
   // Minimums
   minDeposit: 1.0,
-  minUnstake: 1.0,
+  minRedeem: 1.0,
 
   // RPC endpoints
   rpcEndpoints: [
@@ -182,7 +182,7 @@ export interface WaxAction {
   data: Record<string, unknown>;
 }
 
-export function buildStakeAction(user: string, cheeseAmount: number): WaxAction {
+export function buildMintAction(user: string, cheeseAmount: number): WaxAction {
   return {
     account: XCHEESE_CONFIG.cheeseContract,
     name: 'transfer',
@@ -191,12 +191,12 @@ export function buildStakeAction(user: string, cheeseAmount: number): WaxAction 
       from: user,
       to: XCHEESE_CONFIG.contractAccount,
       quantity: formatAsset(cheeseAmount, 'CHEESE', 4),
-      memo: 'stake',
+      memo: 'mint',
     },
   };
 }
 
-export function buildUnstakeAction(user: string, xcheeseAmount: number): WaxAction {
+export function buildRedeemAction(user: string, xcheeseAmount: number): WaxAction {
   return {
     account: XCHEESE_CONFIG.tokenContract,
     name: 'transfer',
@@ -205,7 +205,7 @@ export function buildUnstakeAction(user: string, xcheeseAmount: number): WaxActi
       from: user,
       to: XCHEESE_CONFIG.contractAccount,
       quantity: formatAsset(xcheeseAmount, 'XCHEESE', 4),
-      memo: 'unstake',
+      memo: 'redeem',
     },
   };
 }
