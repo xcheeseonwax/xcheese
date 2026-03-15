@@ -56,7 +56,7 @@ export function useXCheeseStats(refreshInterval: number = 30000): XCheeseStats {
 
   return {
     config,
-    exchangeRate: rate.rate,
+    conversionRate: rate.rate,
     cheesePerXCheese: rate.cheesePerXCheese,
     xcheesePerCheese: rate.xcheesePerCheese,
     totalBacking,

@@ -302,7 +302,7 @@ const About = () => {
                 {
                   icon: Clock,
                   title: "100% Reserve",
-                  desc: "All CHEESE backing is held liquid in the contract. Instant redemption at the current exchange rate.",
+                  desc: "All CHEESE backing is held liquid in the contract. Instant redemption at the current conversion rate.",
                 },
               ].map((item) => (
                 <Card key={item.title} className="bg-gradient-card border-border/50">
