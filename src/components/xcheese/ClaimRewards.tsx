@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Clock } from 'lucide-react';
+import { useClaimCooldown } from '@/hooks/useClaimCooldown';
 
 interface ClaimRewardsProps {
   onClaimRewards: () => void;
@@ -7,6 +8,9 @@ interface ClaimRewardsProps {
 }
 
 export const ClaimRewards = ({ onClaimRewards, isClaiming }: ClaimRewardsProps) => {
+  const { canClaim, formattedCountdown, isLoading } = useClaimCooldown();
+  const isDisabled = isClaiming || !canClaim || isLoading;
+
   return (
     <div className="w-full bg-card/60 backdrop-blur border border-primary/10 rounded-xl p-5">
       <div className="flex items-center justify-between gap-4">
@@ -17,11 +21,20 @@ export const ClaimRewards = ({ onClaimRewards, isClaiming }: ClaimRewardsProps) 
           <p className="text-xs text-muted-foreground">
             Claim WAX vote rewards and convert to CHEESE backing
           </p>
+          {!canClaim && !isLoading && (
+            <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              Next claim in: {formattedCountdown}
+            </p>
+          )}
+          {canClaim && !isLoading && (
+            <p className="text-[10px] text-primary font-medium">Ready!</p>
+          )}
         </div>
         <Button
           size="sm"
           onClick={onClaimRewards}
-          disabled={isClaiming}
+          disabled={isDisabled}
           className="shrink-0 font-mono tracking-wider"
         >
           {isClaiming ? (

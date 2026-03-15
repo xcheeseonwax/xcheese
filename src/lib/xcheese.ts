@@ -73,11 +73,25 @@ export function parseAsset(assetString: string): Asset {
 }
 
 export function formatAsset(amount: number, symbol: string, precision: number = 4): string {
-  return `${amount.toFixed(precision)} ${symbol}`;
+  const factor = Math.pow(10, precision);
+  const truncated = Math.floor(amount * factor) / factor;
+  return `${truncated.toFixed(precision)} ${symbol}`;
 }
 
 export function assetToNumber(assetString: string): number {
   return parseAsset(assetString).amount;
+}
+
+// ============================================
+// INPUT SANITIZATION
+// ============================================
+
+const MAX_TOKEN_SUPPLY = 21_000_000;
+
+export function sanitizeAmount(amount: number): number {
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  if (amount > MAX_TOKEN_SUPPLY) return 0;
+  return Math.floor(amount * 10000) / 10000;
 }
 
 // ============================================
@@ -183,6 +197,8 @@ export interface WaxAction {
 }
 
 export function buildMintAction(user: string, cheeseAmount: number): WaxAction {
+  const safe = sanitizeAmount(cheeseAmount);
+  if (safe === 0) throw new Error('Invalid mint amount');
   return {
     account: XCHEESE_CONFIG.cheeseContract,
     name: 'transfer',
@@ -190,13 +206,15 @@ export function buildMintAction(user: string, cheeseAmount: number): WaxAction {
     data: {
       from: user,
       to: XCHEESE_CONFIG.contractAccount,
-      quantity: formatAsset(cheeseAmount, 'CHEESE', 4),
+      quantity: formatAsset(safe, 'CHEESE', 4),
       memo: 'mint',
     },
   };
 }
 
 export function buildRedeemAction(user: string, xcheeseAmount: number): WaxAction {
+  const safe = sanitizeAmount(xcheeseAmount);
+  if (safe === 0) throw new Error('Invalid redeem amount');
   return {
     account: XCHEESE_CONFIG.tokenContract,
     name: 'transfer',
@@ -204,7 +222,7 @@ export function buildRedeemAction(user: string, xcheeseAmount: number): WaxActio
     data: {
       from: user,
       to: XCHEESE_CONFIG.contractAccount,
-      quantity: formatAsset(xcheeseAmount, 'XCHEESE', 4),
+      quantity: formatAsset(safe, 'XCHEESE', 4),
       memo: 'redeem',
     },
   };
@@ -217,4 +235,61 @@ export function buildClaimRewardsAction(user: string): WaxAction {
     authorization: [{ actor: user, permission: 'active' }],
     data: {},
   };
+}
+
+// ============================================
+// VOTE REWARD COOLDOWN (cheese.null pattern)
+// ============================================
+
+export const CLAIM_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+export interface VoterInfo {
+  owner: string;
+  last_claim_time: string;
+  [key: string]: unknown;
+}
+
+export async function fetchVoterInfo(account: string): Promise<VoterInfo | null> {
+  for (const rpcUrl of XCHEESE_CONFIG.rpcEndpoints) {
+    try {
+      const response = await fetchWithTimeout(
+        `${rpcUrl}/v1/chain/get_table_rows`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: 'eosio',
+            scope: 'eosio',
+            table: 'voters',
+            lower_bound: account,
+            upper_bound: account,
+            limit: 1,
+            json: true,
+          }),
+        },
+        5000
+      );
+      if (!response.ok) continue;
+      const data = await response.json();
+      if (data.rows && data.rows.length > 0) return data.rows[0];
+      return null;
+    } catch (error) {
+      console.warn(`Failed to fetch voter info from ${rpcUrl}:`, error);
+    }
+  }
+  return null;
+}
+
+export function getTimeUntilNextClaim(lastClaimTimeMicro: number): number {
+  const lastClaimMs = lastClaimTimeMicro / 1000;
+  const nextClaimMs = lastClaimMs + CLAIM_COOLDOWN_MS;
+  return Math.max(0, nextClaimMs - Date.now());
+}
+
+export function formatCountdown(ms: number): string {
+  if (ms <= 0) return 'Ready!';
+  const hours = Math.floor(ms / (1000 * 60 * 60));
+  const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((ms % (1000 * 60)) / 1000);
+  return `${hours}h ${minutes}m ${seconds}s`;
 }

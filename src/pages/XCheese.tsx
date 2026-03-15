@@ -3,13 +3,12 @@ import { Header } from '@/components/Header';
 import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
 import { ClaimRewards } from '@/components/xcheese/ClaimRewards';
-import { WalletButton } from '@/components/WalletButton';
 import { useWallet } from '@/contexts/WalletContext';
 import { useXCheeseBalance } from '@/hooks/useXCheeseBalance';
 import { 
   buildMintAction, buildRedeemAction, buildClaimRewardsAction,
   fetchXCheeseConfig, calculateXCheeseForCheese, calculateCheeseForXCheese,
-  XCHEESE_CONFIG,
+  sanitizeAmount, XCHEESE_CONFIG,
 } from '@/lib/xcheese';
 import { toast } from '@/hooks/use-toast';
 
@@ -21,65 +20,79 @@ const XCheese = () => {
   const [isRedeeming, setIsRedeeming] = useState(false);
   const [isClaimingRewards, setIsClaimingRewards] = useState(false);
 
-  const handleMint = async (amount: number) => {
-    if (!session || !account) return;
+  const handleMint = async (amount: number): Promise<boolean> => {
+    if (!session || !account) return false;
     
-    // Fetch fresh on-chain data before transaction (xSOV safety pattern)
+    const safe = sanitizeAmount(amount);
+    if (safe === 0) {
+      toast({ title: 'Invalid amount', description: 'Please enter a valid positive amount.', variant: 'destructive' });
+      return false;
+    }
+
     const freshConfig = await fetchXCheeseConfig();
     if (!freshConfig) {
       toast({ title: 'Error', description: 'Could not fetch current exchange rate. Try again.', variant: 'destructive' });
-      return;
+      return false;
     }
     
-    const expectedOutput = calculateXCheeseForCheese(amount, freshConfig);
+    const expectedOutput = calculateXCheeseForCheese(safe, freshConfig);
     const confirmed = window.confirm(
-      `Deposit ${amount.toFixed(4)} CHEESE to receive ~${expectedOutput.toFixed(4)} xCHEESE.\n\n` +
+      `Deposit ${safe.toFixed(4)} CHEESE to receive ~${expectedOutput.toFixed(4)} xCHEESE.\n\n` +
       `Fee: ${XCHEESE_CONFIG.depositFeePercent}% (${XCHEESE_CONFIG.depositBackingFeePercent}% to backing, ${XCHEESE_CONFIG.depositBurnFeePercent}% burned)\n\n` +
       `Proceed?`
     );
-    if (!confirmed) return;
+    if (!confirmed) return false;
 
     setIsMinting(true);
     try {
-      const action = buildMintAction(account, amount);
+      const action = buildMintAction(account, safe);
       await session.transact({ actions: [action] });
-      toast({ title: 'Minted successfully', description: `${amount.toFixed(4)} CHEESE → ~${expectedOutput.toFixed(4)} xCHEESE` });
+      toast({ title: 'Minted successfully', description: `${safe.toFixed(4)} CHEESE → ~${expectedOutput.toFixed(4)} xCHEESE` });
       await refetch();
+      return true;
     } catch (error) {
       console.error('Mint failed:', error);
       toast({ title: 'Mint failed', description: error instanceof Error ? error.message : 'Transaction rejected', variant: 'destructive' });
+      return false;
     } finally {
       setIsMinting(false);
     }
   };
 
-  const handleRedeem = async (amount: number) => {
-    if (!session || !account) return;
+  const handleRedeem = async (amount: number): Promise<boolean> => {
+    if (!session || !account) return false;
     
-    // Fetch fresh on-chain data before transaction (xSOV safety pattern)
+    const safe = sanitizeAmount(amount);
+    if (safe === 0) {
+      toast({ title: 'Invalid amount', description: 'Please enter a valid positive amount.', variant: 'destructive' });
+      return false;
+    }
+
     const freshConfig = await fetchXCheeseConfig();
     if (!freshConfig) {
       toast({ title: 'Error', description: 'Could not fetch current exchange rate. Try again.', variant: 'destructive' });
-      return;
+      return false;
     }
     
-    const expectedOutput = calculateCheeseForXCheese(amount, freshConfig);
+    const expectedOutput = calculateCheeseForXCheese(safe, freshConfig);
     const confirmed = window.confirm(
-      `Redeem ${amount.toFixed(4)} xCHEESE to receive ~${expectedOutput.toFixed(4)} CHEESE.\n\n` +
+      `Redeem ${safe.toFixed(4)} xCHEESE to receive ~${expectedOutput.toFixed(4)} CHEESE.\n\n` +
       `Fee: ${XCHEESE_CONFIG.redeemBurnFeePercent}% burn fee — instant redemption, no cooldown.\n\n` +
       `Proceed?`
     );
-    if (!confirmed) return;
+    if (!confirmed) return false;
 
     setIsRedeeming(true);
     try {
-      const action = buildRedeemAction(account, amount);
+      const action = buildRedeemAction(account, safe);
       await session.transact({ actions: [action] });
-      toast({ title: 'Redeemed successfully', description: `${amount.toFixed(4)} xCHEESE → ~${expectedOutput.toFixed(4)} CHEESE` });
+      toast({ title: 'Redeemed successfully', description: `${safe.toFixed(4)} xCHEESE → ~${expectedOutput.toFixed(4)} CHEESE` });
       await refetch();
+      return true;
     } catch (error) {
       console.error('Redeem failed:', error);
       toast({ title: 'Redeem failed', description: error instanceof Error ? error.message : 'Transaction rejected', variant: 'destructive' });
+      return false;
     } finally {
       setIsRedeeming(false);
     }

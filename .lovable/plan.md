@@ -1,34 +1,42 @@
 
+# xCHEESE xSOV-Style — Completed
 
-# Merged Plan: Security Fixes + Vote Reward Cooldown Timer
+## Architecture
 
-## 1. Input Sanitization & Precision (`src/lib/xcheese.ts`)
-- Add `sanitizeAmount(amount: number): number` — validates positive, finite, ≤ 21M, truncates to 4 decimals via `Math.floor(amount * 10000) / 10000`
-- Apply in `buildMintAction` and `buildRedeemAction` before `formatAsset`
-- Fix `formatAsset` to truncate before `toFixed` to prevent floating-point over-rounding
-- Add `fetchVoterInfo(account)` — fetches `eosio::voters` table for `xcheeseliqst` to get `last_claim_time`
-- Add `CLAIM_COOLDOWN_MS = 24 * 60 * 60 * 1000`, `getTimeUntilNextClaim()`, `formatCountdown()` helpers
+- **100% liquid reserves** — no cheesecheese staking
+- **Instant redemption** — no 72h cooldown, no lockups
+- **1.5% deposit fee** (1% backing + 0.5% burned)
+- **0.5% redemption burn fee**
+- **Vote rewards** via `claimrewards` → `claimgbmvote` → Alcor swap → auto-compound
 
-## 2. Fix Input Clear & MAX Button (`src/components/xcheese/XCheeseStaking.tsx`)
-- Change `onMint`/`onRedeem` props to return `Promise<boolean>` — only clear input on success
-- Remove `/1.015` from `handleMaxMint` — fee is deducted internally by contract, user sends full balance (truncated to 4 decimals)
-- Add `min="0"` and `step="0.0001"` to number inputs
+## Security Fixes Applied
 
-## 3. Amount Validation (`src/pages/XCheese.tsx`)
-- Add guards at top of `handleMint`/`handleRedeem`: `isFinite`, `> 0`, `≤ 21000000`
-- Make handlers return `Promise<boolean>` so staking component knows success/failure for input clearing
-- Already has confirmation dialogs and fresh data fetching from previous implementation
+### Input Sanitization & Precision
+- `sanitizeAmount()` validates: positive, finite, ≤ 21M, truncates to 4 decimals
+- Applied in `buildMintAction` and `buildRedeemAction` before formatting
+- `formatAsset` uses `Math.floor` truncation before `toFixed` to prevent floating-point over-rounding
+- Number inputs have `min="0"` and `step="0.0001"` HTML attributes
 
-## 4. Claim Cooldown Timer (new: `src/hooks/useClaimCooldown.ts`)
-- Fetch voter info for `xcheeseliqst` on 30s interval
-- Run 1-second countdown via `setInterval`
-- Expose: `canClaim`, `formattedCountdown`, `isLoading`
+### Input Clear on Success Only
+- `onMint`/`onRedeem` now return `Promise<boolean>`
+- Staking component only clears input fields when the transaction succeeds
+- Prevents user confusion from premature field clearing
 
-## 5. ClaimRewards UI Update (`src/components/xcheese/ClaimRewards.tsx`)
-- Use `useClaimCooldown` hook
-- Disable button when `!canClaim`
-- Show "Next claim in: Xh Xm Xs" or "Ready!" below the description
+### MAX Button Fix
+- Removed incorrect `/1.015` fee adjustment — contract deducts fee internally
+- MAX now sends full balance truncated to 4 decimals
 
-## 6. Update `.lovable/plan.md`
-- Document all security fixes and cooldown timer as completed items
+### Amount Validation
+- `handleMint`/`handleRedeem` in XCheese.tsx validate via `sanitizeAmount` before any transaction
+- Shows toast error for invalid amounts
 
+## Vote Reward Cooldown Timer
+- `claimrewards` has a natural 24h cooldown via `eosio::claimgbmvote` (not a security issue)
+- Frontend fetches `last_claim_time` from `eosio::voters` table (cheese.null pattern)
+- `useClaimCooldown` hook provides 1-second countdown timer
+- ClaimRewards component shows "Next claim in: Xh Xm Xs" or "Ready!"
+- Button disabled when cooldown is active
+
+## Known Contract-Level Issue
+- Alcor swap in `swap_wax_to_cheese` has hardcoded `0.0000 CHEESE` minimum output (no slippage protection)
+- Requires contract update to add minimum output calculation based on price floor
