@@ -10,7 +10,7 @@ export interface XCheeseStats {
   config: XCheeseConfig | null;
   
   // Computed values
-  exchangeRate: number;
+  conversionRate: number;
   cheesePerXCheese: number;
   xcheesePerCheese: number;
   
