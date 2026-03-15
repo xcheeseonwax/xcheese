@@ -69,7 +69,7 @@ const About = () => {
         </div>
       </section>
 
-      {/* Exchange Rate Mechanics */}
+      {/* Conversion Rate Mechanics */}
       <section className="py-16 bg-gradient-card border-y border-border/50">
         <div className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto">
