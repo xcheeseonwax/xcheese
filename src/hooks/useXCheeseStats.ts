@@ -49,7 +49,7 @@ export function useXCheeseStats(refreshInterval: number = 30000): XCheeseStats {
     return () => clearInterval(interval);
   }, [fetchConfig, refreshInterval]);
 
-  const rate = calculateExchangeRate(config);
+  const rate = calculateConversionRate(config);
   
   const totalBacking = config ? assetToNumber(config.cheese_backing) : 0;
   const totalSupply = config ? assetToNumber(config.xcheese_supply) : 0;
