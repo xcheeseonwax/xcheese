@@ -1,5 +1,5 @@
 // xCHEESE Liquid Staking - Frontend Library
-// Types, table fetchers, action builders, and utilities
+// xSOV-style model: 100% liquid, instant redemption, no lockups
 
 // ============================================
 // CONFIGURATION
@@ -15,15 +15,11 @@ export const XCHEESE_CONFIG = {
   // Other token contracts
   cheeseContract: 'cheeseburger',
   
-  // Constants
-  cooldownSeconds: 259200, // 72 hours
-  faucetPercent: 70, // 70% staked to cheesecheese
-  liquidPercent: 30,
-  instantUnstakePenaltyPercent: 5, // 5% penalty for instant unstake
-  unstakeBurnFeePercent: 0.5, // 0.5% burn fee on standard unstakes
+  // Fees
   depositFeePercent: 1.5, // 1.5% total deposit fee
   depositBackingFeePercent: 1.0, // 1.0% goes to backing
   depositBurnFeePercent: 0.5, // 0.5% burned (sent to eosio.null)
+  redeemBurnFeePercent: 0.5, // 0.5% burned on redemption
   
   // Minimum amounts (prevent dust attacks - matches smart contract)
   minDeposit: 1.0,    // 1.0000 CHEESE minimum
@@ -45,20 +41,6 @@ export const XCHEESE_CONFIG = {
 export interface XCheeseConfig {
   cheese_backing: string;
   xcheese_supply: string;
-  liquid_reserve: string;
-  staked_to_faucet: string;
-  pending_unstake_total: string;
-  emergency_unstake_pending: boolean;
-  emergency_unstake_time: number;
-  escrow_key: number;
-}
-
-export interface UnstakeRecord {
-  id: number;
-  xcheese_burned: string;
-  cheese_owed: string;
-  request_time: number;
-  available_time: number;
 }
 
 export interface TokenBalance {
@@ -136,7 +118,7 @@ export function calculateXCheeseForCheese(
 ): number {
   const rate = calculateExchangeRate(config);
   
-  // Apply 1% deposit fee (fee stays in backing, user gets xCHEESE for 99%)
+  // Apply 1.5% deposit fee (1% backing + 0.5% burn)
   const feePercent = XCHEESE_CONFIG.depositFeePercent / 100;
   const amountAfterFee = cheeseAmount * (1 - feePercent);
   
@@ -149,67 +131,15 @@ export function calculateCheeseForXCheese(
 ): number {
   const rate = calculateExchangeRate(config);
   const fullValue = xcheeseAmount * rate.cheesePerXCheese;
-  // Apply 0.5% burn fee on standard unstakes
-  const burnFee = fullValue * (XCHEESE_CONFIG.unstakeBurnFeePercent / 100);
+  // Apply 0.5% burn fee on redemption
+  const burnFee = fullValue * (XCHEESE_CONFIG.redeemBurnFeePercent / 100);
   return fullValue - burnFee;
-}
-
-export function calculateInstantUnstakeReceive(
-  xcheeseAmount: number,
-  config: XCheeseConfig | null
-): { receive: number; fee: number; penalty: number; burnPenalty: number; backingPenalty: number; fullValue: number } {
-  const rate = calculateExchangeRate(config);
-  const fullValue = xcheeseAmount * rate.cheesePerXCheese;
-  const penaltyPercent = XCHEESE_CONFIG.instantUnstakePenaltyPercent / 100;
-  const penalty = fullValue * penaltyPercent;
-  const backingPenalty = penalty * 0.8; // 4% of 5% goes to backing
-  const burnPenalty = penalty * 0.2;    // 1% of 5% burned
-  const receive = fullValue - penalty;
-  
-  return { receive, fee: 0, penalty, burnPenalty, backingPenalty, fullValue };
-}
-
-export function canInstantUnstake(
-  xcheeseAmount: number,
-  config: XCheeseConfig | null
-): boolean {
-  if (!config) return false;
-  
-  const fullValue = calculateCheeseForXCheese(xcheeseAmount, config);
-  const liquidReserve = assetToNumber(config.liquid_reserve);
-  
-  return liquidReserve >= fullValue;
-}
-
-// ============================================
-// TIME UTILITIES
-// ============================================
-
-export function getSecondsUntilClaimable(availableTime: number): number {
-  const now = Math.floor(Date.now() / 1000);
-  return Math.max(0, availableTime - now);
-}
-
-export function formatCountdown(seconds: number): string {
-  if (seconds <= 0) return 'Ready';
-  
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = seconds % 60;
-  
-  if (hours > 0) {
-    return `${hours}h ${minutes}m ${secs}s`;
-  } else if (minutes > 0) {
-    return `${minutes}m ${secs}s`;
-  }
-  return `${secs}s`;
 }
 
 // ============================================
 // TABLE FETCHERS
 // ============================================
 
-// Fetch with timeout wrapper
 async function fetchWithTimeout(
   url: string,
   options: RequestInit,
@@ -268,41 +198,6 @@ export async function fetchXCheeseConfig(): Promise<XCheeseConfig | null> {
   return null;
 }
 
-export async function fetchUserUnstakes(account: string): Promise<UnstakeRecord[]> {
-  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
-
-  for (const rpcUrl of endpoints) {
-    try {
-      const response = await fetchWithTimeout(
-        `${rpcUrl}/v1/chain/get_table_rows`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            code: XCHEESE_CONFIG.contractAccount,
-            scope: account,
-            table: 'unstakes',
-            limit: 100,
-            json: true,
-          }),
-        },
-        5000
-      );
-
-      if (!response.ok) continue;
-
-      const data = await response.json();
-      return (data.rows || []) as UnstakeRecord[];
-    } catch (error) {
-      console.warn(`Failed to fetch unstakes from ${rpcUrl}:`, error);
-      continue;
-    }
-  }
-
-  console.error('Failed to fetch user unstakes from all endpoints');
-  return [];
-}
-
 export async function fetchXCheeseBalance(account: string): Promise<number> {
   const endpoints = XCHEESE_CONFIG.rpcEndpoints;
 
@@ -314,7 +209,6 @@ export async function fetchXCheeseBalance(account: string): Promise<number> {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            // Query from token contract (xcheestoken) instead of staking contract
             code: XCHEESE_CONFIG.tokenContract,
             scope: account,
             table: 'accounts',
@@ -416,10 +310,11 @@ export function buildStakeAction(
 }
 
 /**
- * Build action to request unstake (72h cooldown)
+ * Build action for instant redemption (xSOV-style, no cooldown)
  * User transfers xCHEESE to staking contract with memo "unstake"
+ * 0.5% burn fee deducted from CHEESE payout
  */
-export function buildRequestUnstakeAction(
+export function buildUnstakeAction(
   user: string,
   xcheeseAmount: number
 ): WaxAction {
@@ -437,80 +332,14 @@ export function buildRequestUnstakeAction(
 }
 
 /**
- * Build action for instant unstake (5% penalty: 4% to backing, 1% burned)
- * User transfers xCHEESE to staking contract with memo "instantunstake"
+ * Build action to claim WAX vote rewards and convert to CHEESE backing
+ * Anyone can call — public action
  */
-export function buildInstantUnstakeAction(
-  user: string,
-  xcheeseAmount: number
-): WaxAction {
-  return {
-    account: XCHEESE_CONFIG.tokenContract,
-    name: 'transfer',
-    authorization: [{ actor: user, permission: 'active' }],
-    data: {
-      from: user,
-      to: XCHEESE_CONFIG.contractAccount,
-      quantity: formatAsset(xcheeseAmount, 'XCHEESE', 4),
-      memo: 'instantunstake',
-    },
-  };
-}
-
-export function buildClaimUnstakeAction(
-  user: string,
-  unstakeId: number
-): WaxAction {
+export function buildClaimRewardsAction(user: string): WaxAction {
   return {
     account: XCHEESE_CONFIG.contractAccount,
-    name: 'claimunstake',
-    authorization: [{ actor: user, permission: 'active' }],
-    data: {
-      user,
-      unstake_id: unstakeId,
-    },
-  };
-}
-
-export function buildClaimEscrowAction(user: string): WaxAction {
-  return {
-    account: XCHEESE_CONFIG.contractAccount,
-    name: 'claimescrow',
+    name: 'claimrewards',
     authorization: [{ actor: user, permission: 'active' }],
     data: {},
   };
 }
-
-export function buildProcessEmergencyAction(user: string): WaxAction {
-  return {
-    account: XCHEESE_CONFIG.contractAccount,
-    name: 'processemerg',
-    authorization: [{ actor: user, permission: 'active' }],
-    data: {},
-  };
-}
-
-// ============================================
-// APY ESTIMATION
-// ============================================
-
-export function estimateAPY(
-  currentRate: number,
-  previousRate: number,
-  daysBetween: number
-): number {
-  if (previousRate <= 0 || daysBetween <= 0) return 0;
-  
-  const dailyReturn = Math.pow(currentRate / previousRate, 1 / daysBetween) - 1;
-  const annualReturn = Math.pow(1 + dailyReturn, 365) - 1;
-  
-  return annualReturn * 100;
-}
-
-// Default estimated APY based on Cheese Drip, CheeseHub revenue, and protocol fees
-export function getEstimatedAPY(): number {
-  // Estimate based on Cheese Drip, CheeseHub revenue, and protocol fees
-  // This is a placeholder - real APY should be calculated from historical data
-  return -1;
-}
-

@@ -11,29 +11,21 @@ import { BarChart3, TrendingUp, Users, Flame, ArrowRight } from "lucide-react";
 
 const actors = [
   { name: "A1", profile: "Whale, early depositor", deposit: "500,000", action: "Held entire position" },
-  { name: "A2", profile: "Medium depositor", deposit: "300,000", action: "Standard unstaked 250k xCHEESE → triggered rebalance" },
-  { name: "A3", profile: "Small depositor", deposit: "150,000", action: "Instant unstaked 80k xCHEESE" },
-  { name: "A4", profile: "Emergency depositor", deposit: "200,000", action: "Deposited during rebalance" },
-  { name: "A5", profile: "Late depositor", deposit: "100,000", action: "Instant unstaked 30k xCHEESE" },
+  { name: "A2", profile: "Medium depositor", deposit: "300,000", action: "Redeemed 250k xCHEESE" },
+  { name: "A3", profile: "Small depositor", deposit: "150,000", action: "Redeemed 80k xCHEESE" },
+  { name: "A4", profile: "Late depositor", deposit: "200,000", action: "Deposited after A2 & A3 redeemed" },
+  { name: "A5", profile: "Last depositor", deposit: "100,000", action: "Redeemed 30k xCHEESE" },
 ];
 
 const timeline = [
   { day: "1", event: "A1 & A2 deposit (800k CHEESE total)", rate: "1.01396" },
   { day: "2", event: "A3 deposits 150k CHEESE", rate: "1.01558" },
-  { day: "3", event: "Drip claimed + A3 instant unstakes 80k xCHEESE", rate: "1.01971" },
-  { day: "4", event: "A2 standard unstakes 250k xCHEESE → emergency rebalance triggered", rate: "1.01987" },
-  { day: "5", event: "A4 deposits 200k during emergency (100% liquid)", rate: "1.02241" },
-  { day: "7", event: "Rebalance finalized → A2 claims → second rebalance", rate: "1.02265" },
-  { day: "8", event: "A5 deposits 100k during second rebalance", rate: "1.02388" },
-  { day: "10", event: "Second rebalance finalized → A5 instant unstakes 30k xCHEESE", rate: "1.02552" },
-];
-
-const finalHoldings = [
-  { actor: "A1", xCheese: "492,500", value: "505,072", net: "+5,072" },
-  { actor: "A2", xCheese: "42,530 + 253,653 claimed", value: "297,269", net: "-2,731" },
-  { actor: "A3", xCheese: "65,721 + 77,208 received", value: "144,606", net: "-5,394" },
-  { actor: "A4", xCheese: "193,237", value: "198,168", net: "-1,832" },
-  { actor: "A5", xCheese: "66,321 + 29,184 received", value: "97,197", net: "-2,803" },
+  { day: "3", event: "Vote rewards claimed + A3 redeems 80k xCHEESE instantly", rate: "1.01971" },
+  { day: "4", event: "A2 redeems 250k xCHEESE instantly", rate: "1.01987" },
+  { day: "5", event: "A4 deposits 200k CHEESE", rate: "1.02241" },
+  { day: "7", event: "Vote rewards claimed again", rate: "1.02265" },
+  { day: "8", event: "A5 deposits 100k CHEESE", rate: "1.02388" },
+  { day: "10", event: "A5 redeems 30k xCHEESE instantly", rate: "1.02552" },
 ];
 
 export const SimulationPopup = () => {
@@ -51,7 +43,7 @@ export const SimulationPopup = () => {
             10-Day Protocol <span className="text-gradient-cheese">Simulation</span>
           </DialogTitle>
           <p className="text-sm text-muted-foreground">
-            5 actors, real fee math, 2 rebalance events — proving the rate only goes up.
+            5 actors, real fee math — showing how the exchange rate grows over time.
           </p>
         </DialogHeader>
         <ScrollArea className="h-[calc(85vh-100px)] px-6 pb-6">
@@ -113,12 +105,11 @@ export const SimulationPopup = () => {
                 <Flame className="w-4 h-4" /> Key Takeaways
               </h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex gap-2"><span className="text-primary">•</span>Standard unstakes are <strong className="text-foreground">rate-neutral</strong> — they remove backing and supply proportionally</li>
-                <li className="flex gap-2"><span className="text-primary">•</span>Instant unstake penalties (4% to backing) <strong className="text-foreground">boost the rate</strong> for remaining holders</li>
-                <li className="flex gap-2"><span className="text-primary">•</span>Deposit fees (1% to backing) compound on <strong className="text-foreground">every new deposit</strong></li>
-                <li className="flex gap-2"><span className="text-primary">•</span>Drip adds ~96 CHEESE/day regardless of activity</li>
-                <li className="flex gap-2"><span className="text-primary">•</span>~7,844 CHEESE permanently burned over 10 days</li>
-                <li className="flex gap-2"><span className="text-primary">•</span>2 emergency rebalances resolved cleanly with all claims honored</li>
+                <li className="flex gap-2"><span className="text-primary">•</span>Deposit fees (1% to backing, 0.5% burned) compound on <strong className="text-foreground">every new deposit</strong></li>
+                <li className="flex gap-2"><span className="text-primary">•</span>Redemption burn fee (0.5%) reduces circulating supply permanently</li>
+                <li className="flex gap-2"><span className="text-primary">•</span>WAX vote rewards add CHEESE backing without minting new xCHEESE</li>
+                <li className="flex gap-2"><span className="text-primary">•</span>Instant redemption — no lockups, no cooldowns, funds accessible anytime</li>
+                <li className="flex gap-2"><span className="text-primary">•</span>Exchange rate can only increase — fee-driven growth model</li>
               </ul>
             </div>
 
@@ -128,7 +119,7 @@ export const SimulationPopup = () => {
               <div className="font-mono text-xs space-y-1 text-muted-foreground">
                 <p>~1.040 ── Soft ceiling (deposit + sell arbitrage)</p>
                 <p className="text-primary font-bold">1.025 ── Protocol rate (grows over time)</p>
-                <p>~0.974 ── Hard floor (instant unstake arbitrage)</p>
+                <p>~1.010 ── Hard floor (redeem arbitrage)</p>
               </div>
               <p className="text-xs text-muted-foreground mt-2">Every arbitrage interaction pays fees that increase the backing ratio.</p>
             </div>
