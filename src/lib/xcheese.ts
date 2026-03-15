@@ -95,10 +95,10 @@ export function sanitizeAmount(amount: number): number {
 }
 
 // ============================================
-// EXCHANGE RATE CALCULATIONS
+// CONVERSION RATE
 // ============================================
 
-export function calculateExchangeRate(config: XCheeseConfig | null): ExchangeRate {
+export function calculateConversionRate(config: XCheeseConfig | null): ConversionRate {
   if (!config) {
     return { rate: 1, cheesePerXCheese: 1, xcheesePerCheese: 1 };
   }
