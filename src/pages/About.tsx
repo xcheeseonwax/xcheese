@@ -167,7 +167,7 @@ const About = () => {
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
-                      0.1% burn fee (sent to eosio.null)
+                      0.1% null fee (sent to eosio.null)
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
