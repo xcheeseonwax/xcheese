@@ -6,7 +6,7 @@
 - **100% liquid reserves** — no cheesecheese staking
 - **Instant redemption** — no 72h cooldown, no lockups
 - **1.5% deposit fee** (1% backing + 0.5% burned)
-- **0.5% redemption burn fee**
+- **0.1% redemption null fee**
 - **Vote rewards** via `claimrewards` → `claimgbmvote` → Alcor swap → auto-compound
 
 ## Security Fixes Applied

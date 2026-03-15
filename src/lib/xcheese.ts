@@ -122,8 +122,8 @@ export function calculateXCheeseForCheese(cheeseAmount: number, config: XCheeseC
 export function calculateCheeseForXCheese(xcheeseAmount: number, config: XCheeseConfig | null): number {
   const rate = calculateExchangeRate(config);
   const fullValue = xcheeseAmount * rate.cheesePerXCheese;
-  const burnFee = fullValue * (XCHEESE_CONFIG.redeemBurnFeePercent / 100);
-  return fullValue - burnFee;
+  const nullFee = fullValue * (XCHEESE_CONFIG.redeemNullFeePercent / 100);
+  return fullValue - nullFee;
 }
 
 // ============================================

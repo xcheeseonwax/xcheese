@@ -29,7 +29,7 @@ namespace xcheese {
     
     // Contract accounts
     static constexpr name CHEESE_CONTRACT = "cheeseburger"_n;
-    static constexpr name BURN_ACCOUNT = "eosio.null"_n;
+    static constexpr name NULL_ACCOUNT = "eosio.null"_n;
     static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheesetoken"_n;
     
     // WAX system contracts

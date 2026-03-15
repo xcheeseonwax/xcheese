@@ -147,7 +147,7 @@ const XCheese = () => {
             </li>
             <li className="flex items-start gap-2">
               <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-              <span>0.1% burn fee on redemption — deflationary</span>
+              <span>0.1% null fee on redemption — deflationary</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />

@@ -216,7 +216,7 @@ export function XCheeseStaking({
               </div>
               {redeemAmountNum > 0 && (
                 <p className="text-[10px] text-muted-foreground text-center">
-                  0.1% burn fee — instant redemption, no cooldown
+                  0.1% null fee — instant redemption, no cooldown
                 </p>
               )}
               {showRedeemMinWarning && (
