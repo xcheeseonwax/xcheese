@@ -38,7 +38,7 @@ const XCheese = () => {
     const expectedOutput = calculateXCheeseForCheese(safe, freshConfig);
     const confirmed = window.confirm(
       `Deposit ${safe.toFixed(4)} CHEESE to receive ~${expectedOutput.toFixed(4)} xCHEESE.\n\n` +
-      `Fee: ${XCHEESE_CONFIG.depositFeePercent}% (${XCHEESE_CONFIG.depositBackingFeePercent}% to backing, ${XCHEESE_CONFIG.depositBurnFeePercent}% burned)\n\n` +
+      `Fee: ${XCHEESE_CONFIG.depositFeePercent}% (${XCHEESE_CONFIG.depositBackingFeePercent}% to backing, ${XCHEESE_CONFIG.depositNullFeePercent}% nulled)\n\n` +
       `Proceed?`
     );
     if (!confirmed) return false;
