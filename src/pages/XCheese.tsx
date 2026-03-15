@@ -5,46 +5,46 @@ import { ClaimRewards } from '@/components/xcheese/ClaimRewards';
 import { WalletButton } from '@/components/WalletButton';
 import { useWallet } from '@/contexts/WalletContext';
 import { useXCheeseBalance } from '@/hooks/useXCheeseBalance';
-import { buildStakeAction, buildUnstakeAction, buildClaimRewardsAction } from '@/lib/xcheese';
+import { buildMintAction, buildRedeemAction, buildClaimRewardsAction } from '@/lib/xcheese';
 import { toast } from '@/hooks/use-toast';
 
 const XCheese = () => {
   const { account, session } = useWallet();
   const { refetch } = useXCheeseBalance(account);
   
-  const [isStaking, setIsStaking] = useState(false);
-  const [isUnstaking, setIsUnstaking] = useState(false);
+  const [isMinting, setIsMinting] = useState(false);
+  const [isRedeeming, setIsRedeeming] = useState(false);
   const [isClaimingRewards, setIsClaimingRewards] = useState(false);
 
-  const handleStake = async (amount: number) => {
+  const handleMint = async (amount: number) => {
     if (!session || !account) return;
-    setIsStaking(true);
+    setIsMinting(true);
     try {
-      const action = buildStakeAction(account, amount);
+      const action = buildMintAction(account, amount);
       await session.transact({ actions: [action] });
-      toast({ title: 'Staked successfully', description: `${amount.toFixed(4)} CHEESE → xCHEESE` });
+      toast({ title: 'Minted successfully', description: `${amount.toFixed(4)} CHEESE → xCHEESE` });
       await refetch();
     } catch (error) {
-      console.error('Stake failed:', error);
-      toast({ title: 'Stake failed', description: error instanceof Error ? error.message : 'Transaction rejected', variant: 'destructive' });
+      console.error('Mint failed:', error);
+      toast({ title: 'Mint failed', description: error instanceof Error ? error.message : 'Transaction rejected', variant: 'destructive' });
     } finally {
-      setIsStaking(false);
+      setIsMinting(false);
     }
   };
 
-  const handleUnstake = async (amount: number) => {
+  const handleRedeem = async (amount: number) => {
     if (!session || !account) return;
-    setIsUnstaking(true);
+    setIsRedeeming(true);
     try {
-      const action = buildUnstakeAction(account, amount);
+      const action = buildRedeemAction(account, amount);
       await session.transact({ actions: [action] });
-      toast({ title: 'Unstaked successfully', description: `${amount.toFixed(4)} xCHEESE redeemed (0.5% burn fee)` });
+      toast({ title: 'Redeemed successfully', description: `${amount.toFixed(4)} xCHEESE redeemed (0.5% burn fee)` });
       await refetch();
     } catch (error) {
-      console.error('Unstake failed:', error);
-      toast({ title: 'Unstake failed', description: error instanceof Error ? error.message : 'Transaction rejected', variant: 'destructive' });
+      console.error('Redeem failed:', error);
+      toast({ title: 'Redeem failed', description: error instanceof Error ? error.message : 'Transaction rejected', variant: 'destructive' });
     } finally {
-      setIsUnstaking(false);
+      setIsRedeeming(false);
     }
   };
 
@@ -79,10 +79,10 @@ const XCheese = () => {
 
         <XCheeseStaking
           account={account}
-          onStake={handleStake}
-          onUnstake={handleUnstake}
-          isStaking={isStaking}
-          isUnstaking={isUnstaking}
+          onMint={handleMint}
+          onRedeem={handleRedeem}
+          isMinting={isMinting}
+          isRedeeming={isRedeeming}
         />
 
         <div className="w-full bg-card/60 backdrop-blur border border-primary/10 rounded-xl p-5 space-y-3">

@@ -32,9 +32,9 @@ const About = () => {
               What is <span className="text-gradient-cheese">xCHEESE</span>?
             </h1>
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-              xCHEESE is a yield-bearing liquid staking token for CHEESE on the WAX blockchain.
-              Think of it like LSWAX for WAX — you deposit CHEESE, receive xCHEESE, and your
-              share grows in value over time as yield compounds into the backing.
+              xCHEESE is a liquid wrapper token for CHEESE on the WAX blockchain.
+              Deposit CHEESE to mint xCHEESE — your share grows in value over time
+              as protocol fees and vote rewards compound into the backing.
             </p>
           </div>
         </div>
@@ -58,7 +58,7 @@ const About = () => {
                     </h2>
                     <p className="text-muted-foreground leading-relaxed mb-4">
                       Just like 1 LSWAX is always worth more than 1 WAX, <strong className="text-foreground">1 xCHEESE will always be worth more than 1 CHEESE</strong>.
-                      This is by design. As yield compounds into the backing pool, each xCHEESE becomes redeemable
+                      This is by design. As fees and rewards compound into the backing pool, each xCHEESE becomes redeemable
                       for increasingly more CHEESE. Fewer xCHEESE are minted per CHEESE deposited over time,
                       so the price of xCHEESE in CHEESE terms only goes up.
                     </p>
@@ -78,19 +78,19 @@ const About = () => {
         </div>
       </section>
 
-      {/* How Staking Works */}
+      {/* How It Works */}
       <section className="py-16">
         <div className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto">
             <h2 className="font-display text-3xl md:text-4xl font-bold mb-10 text-center">
-              How <span className="text-gradient-cheese">Staking</span> Works
+              How <span className="text-gradient-cheese">It</span> Works
             </h2>
 
-            {/* Deposit Flow */}
+            {/* Mint Flow */}
             <div className="space-y-6 mb-16">
               <h3 className="font-display text-xl font-semibold flex items-center gap-2">
                 <Coins className="w-5 h-5 text-primary" />
-                Depositing CHEESE → xCHEESE
+                Minting xCHEESE
               </h3>
 
               <div className="space-y-4">
@@ -101,7 +101,7 @@ const About = () => {
                   },
                   {
                     step: "2",
-                    text: "Enter the amount of CHEESE you want to stake on the Stake tab",
+                    text: "Enter the amount of CHEESE you want to deposit on the Mint tab",
                   },
                   {
                     step: "3",
@@ -122,82 +122,52 @@ const About = () => {
               </div>
             </div>
 
-            {/* Unstake Options */}
+            {/* Redeem */}
             <div className="space-y-6">
               <h3 className="font-display text-xl font-semibold flex items-center gap-2">
                 <ArrowDown className="w-5 h-5 text-primary" />
-                Unstaking xCHEESE → CHEESE
+                Redeeming xCHEESE → CHEESE
               </h3>
 
-              <div className="grid md:grid-cols-2 gap-4">
-                {/* Standard */}
-                <Card className="bg-gradient-card border-border/50">
-                  <CardContent className="p-6">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Clock className="w-5 h-5 text-primary" />
-                      <h4 className="font-display font-semibold">Standard Unstake</h4>
-                    </div>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      Switch to the Unstake tab and select <strong className="text-foreground">Standard</strong>
-                    </p>
-                    <ul className="space-y-2 text-sm text-muted-foreground">
-                      <li className="flex items-start gap-2">
-                        <span className="text-primary mt-0.5">•</span>
-                        72-hour cooldown period
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-primary mt-0.5">•</span>
-                        0.5% null fee (sent to eosio.null)
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-primary mt-0.5">•</span>
-                        Claim via claimunstake after cooldown
-                      </li>
-                    </ul>
-                  </CardContent>
-                </Card>
-
-                {/* Instant */}
-                <Card className="bg-gradient-card border-border/50">
-                  <CardContent className="p-6">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Zap className="w-5 h-5 text-primary" />
-                      <h4 className="font-display font-semibold">Instant Unstake</h4>
-                    </div>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      Switch to the Unstake tab and select <strong className="text-foreground">Instant</strong>
-                    </p>
-                    <ul className="space-y-2 text-sm text-muted-foreground">
-                      <li className="flex items-start gap-2">
-                        <span className="text-primary mt-0.5">•</span>
-                        Immediate CHEESE payout
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-primary mt-0.5">•</span>
-                        5% penalty (4% → backing, 1% → nulled)
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-primary mt-0.5">•</span>
-                        Requires sufficient liquid reserves
-                      </li>
-                    </ul>
-                  </CardContent>
-                </Card>
-              </div>
+              <Card className="bg-gradient-card border-border/50">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Zap className="w-5 h-5 text-primary" />
+                    <h4 className="font-display font-semibold">Instant Redemption</h4>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Switch to the Redeem tab, enter the amount, and confirm
+                  </p>
+                  <ul className="space-y-2 text-sm text-muted-foreground">
+                    <li className="flex items-start gap-2">
+                      <span className="text-primary mt-0.5">•</span>
+                      Immediate CHEESE payout — no lockups or cooldowns
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-primary mt-0.5">•</span>
+                      0.5% burn fee (sent to eosio.null)
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-primary mt-0.5">•</span>
+                      Full value at current exchange rate minus burn fee
+                    </li>
+                  </ul>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Triple Yield */}
+      {/* Backing Growth Sources */}
       <section className="py-16 bg-gradient-card border-y border-border/50">
         <div className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto">
             <h2 className="font-display text-3xl md:text-4xl font-bold mb-4 text-center">
-              Yield <span className="text-gradient-cheese">Sources</span>
+              Backing <span className="text-gradient-cheese">Growth</span>
             </h2>
             <p className="text-muted-foreground text-center mb-10 max-w-2xl mx-auto">
-              All yield auto-compounds into the CHEESE backing pool, increasing the exchange rate for every xCHEESE holder.
+              Multiple sources compound into the CHEESE backing pool, increasing the exchange rate for every xCHEESE holder.
             </p>
 
             <div className="grid md:grid-cols-3 gap-4">
@@ -205,12 +175,12 @@ const About = () => {
                 {
                   icon: Flame,
                   title: "Protocol Fees",
-                  desc: "Deposit fees (1% to backing), instant unstake penalties (4% to backing), and any external CHEESE donations all compound into the pool.",
+                  desc: "Deposit fees (1% to backing) and any external CHEESE donations all compound into the pool.",
                 },
                 {
                   icon: RefreshCw,
-                  title: "Cheese Drip",
-                  desc: "Funded by 5% of annual CHEESE token inflation, distributed via an escrow drip. This guarantees the xCHEESE backing constantly increases regardless of protocol or CheeseHub activity. A bot auto-compounds every 6 hours, but anyone can press the Claim Drip button on the dApp to compound manually at any time — fully permissionless.",
+                  title: "Vote Rewards",
+                  desc: "WAX vote rewards are claimed, swapped to CHEESE via Alcor, and added to backing. Anyone can trigger this — fully permissionless.",
                 },
                 {
                   icon: BarChart3,
@@ -245,58 +215,8 @@ const About = () => {
         </div>
       </section>
 
-      {/* Liquidity Management */}
-      <section className="py-16">
-        <div className="container mx-auto px-6">
-          <div className="max-w-3xl mx-auto">
-            <h2 className="font-display text-3xl md:text-4xl font-bold mb-10 text-center">
-              Liquidity <span className="text-gradient-cheese">Management</span>
-            </h2>
-            <p className="text-muted-foreground text-center mb-10 max-w-2xl mx-auto">
-              The protocol maintains a <strong className="text-foreground">70/30 split</strong>: 70% of CHEESE backing is staked
-              for yield, 30% is kept liquid for instant unstakes. Two automatic rebalancing mechanisms
-              keep this ratio healthy.
-            </p>
-
-            <div className="grid md:grid-cols-2 gap-4">
-              <Card className="bg-gradient-card border-border/50">
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-2 mb-3">
-                    <RefreshCw className="w-5 h-5 text-primary" />
-                    <h3 className="font-display font-semibold">Rebalance Down</h3>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    If liquid reserves drop below <strong className="text-foreground">10%</strong> of backing, or if pending
-                    unstake claims exceed available liquidity, the contract withdraws from cheesecheese to restore
-                    the target ratio. After a 72-hour cooldown, anyone can call{" "}
-                    <code className="bg-muted px-1.5 py-0.5 rounded text-xs">processrebal</code> to finalize.
-                    During an active rebalance, <strong className="text-foreground">unstaking is paused</strong> to
-                    keep liquidity stable while the cooldown completes. Deposits continue as normal but are kept
-                    fully liquid. Once finalized, any surplus above the target is re-staked automatically.
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-gradient-card border-border/50">
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-2 mb-3">
-                    <TrendingUp className="w-5 h-5 text-primary" />
-                    <h3 className="font-display font-semibold">Rebalance Up</h3>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    If liquid reserves exceed <strong className="text-foreground">32%</strong> of backing (30% target + 2% buffer),
-                    the surplus is automatically staked to cheesecheese. The buffer prevents frequent
-                    small stake actions from minor fee accumulation.
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Fee Table */}
-      <section className="py-16 bg-gradient-card border-y border-border/50">
+      <section className="py-16">
         <div className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto">
             <h2 className="font-display text-3xl md:text-4xl font-bold mb-10 text-center">
@@ -315,19 +235,14 @@ const About = () => {
                   </thead>
                   <tbody className="text-muted-foreground">
                     <tr className="border-b border-border/30">
-                      <td className="p-4 font-medium text-foreground">Deposit (stake)</td>
+                      <td className="p-4 font-medium text-foreground">Deposit (mint)</td>
                       <td className="p-4">1.5% total</td>
                       <td className="p-4">1.0% → backing pool, 0.5% → nulled</td>
                     </tr>
-                    <tr className="border-b border-border/30">
-                      <td className="p-4 font-medium text-foreground">Standard Unstake</td>
-                      <td className="p-4">0.5% null</td>
-                      <td className="p-4">0.5% → nulled (eosio.null)</td>
-                    </tr>
                     <tr>
-                      <td className="p-4 font-medium text-foreground">Instant Unstake</td>
-                      <td className="p-4">5% penalty</td>
-                      <td className="p-4">4% → backing pool, 1% → nulled</td>
+                      <td className="p-4 font-medium text-foreground">Redeem</td>
+                      <td className="p-4">0.5% burn</td>
+                      <td className="p-4">0.5% → nulled (eosio.null)</td>
                     </tr>
                   </tbody>
                 </table>
@@ -338,7 +253,7 @@ const About = () => {
       </section>
 
       {/* Security */}
-      <section className="py-16">
+      <section className="py-16 bg-gradient-card border-y border-border/50">
         <div className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto">
             <h2 className="font-display text-3xl md:text-4xl font-bold mb-10 text-center">
@@ -350,12 +265,12 @@ const About = () => {
                 {
                   icon: Shield,
                   title: "No Admin Keys",
-                  desc: "All yield claims are permissionless. Anyone can press the Claim Drip button or call processrebal. A bot auto-compounds every 6 hours, but manual claims are always available. No central points of failure.",
+                  desc: "All reward claims are permissionless. Anyone can call claimrewards. No central points of failure.",
                 },
                 {
                   icon: Coins,
                   title: "Minimum Amounts",
-                  desc: "1.0000 CHEESE minimum deposit, 1.0000 xCHEESE minimum unstake. Prevents dust attacks and rounding exploits.",
+                  desc: "1.0000 CHEESE minimum deposit, 1.0000 xCHEESE minimum redeem. Prevents dust attacks and rounding exploits.",
                 },
                 {
                   icon: Shield,
@@ -364,8 +279,8 @@ const About = () => {
                 },
                 {
                   icon: Clock,
-                  title: "Single Rebalance",
-                  desc: "Only one rebalance withdrawal can be in-flight at a time, preventing state issues from overlapping cooldowns.",
+                  title: "100% Reserve",
+                  desc: "All CHEESE backing is held liquid in the contract. Instant redemption guaranteed at the current exchange rate.",
                 },
               ].map((item) => (
                 <Card key={item.title} className="bg-gradient-card border-border/50">
@@ -391,7 +306,7 @@ const About = () => {
               Protocol <span className="text-gradient-cheese">Simulation</span>
             </h2>
             <p className="text-muted-foreground mb-6 max-w-xl mx-auto">
-              See a full 10-day, 5-actor simulation proving the exchange rate only goes up — with deposits, unstakes, rebalances, and drip.
+              See a full 10-day, 5-actor simulation proving the exchange rate only goes up — with deposits, redemptions, and vote rewards.
             </p>
             <SimulationPopup />
           </div>
@@ -408,7 +323,7 @@ const About = () => {
           <Link to="/">
             <Button variant="hero" size="xl" className="gap-2 group">
               <Coins className="w-5 h-5" />
-              Start Staking
+              Mint xCHEESE
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </Button>
           </Link>

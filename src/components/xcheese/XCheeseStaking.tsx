@@ -17,78 +17,78 @@ import {
 
 interface XCheeseStakingProps {
   account: string | null;
-  onStake?: (amount: number) => void;
-  onUnstake?: (amount: number) => void;
-  isStaking?: boolean;
-  isUnstaking?: boolean;
+  onMint?: (amount: number) => void;
+  onRedeem?: (amount: number) => void;
+  isMinting?: boolean;
+  isRedeeming?: boolean;
 }
 
 export function XCheeseStaking({
   account,
-  onStake,
-  onUnstake,
-  isStaking = false,
-  isUnstaking = false,
+  onMint,
+  onRedeem,
+  isMinting = false,
+  isRedeeming = false,
 }: XCheeseStakingProps) {
   const stats = useXCheeseStats();
   const balances = useXCheeseBalance(account);
   
-  const [stakeAmount, setStakeAmount] = useState('');
-  const [unstakeAmount, setUnstakeAmount] = useState('');
+  const [mintAmount, setMintAmount] = useState('');
+  const [redeemAmount, setRedeemAmount] = useState('');
 
-  const stakeAmountNum = parseFloat(stakeAmount) || 0;
-  const unstakeAmountNum = parseFloat(unstakeAmount) || 0;
+  const mintAmountNum = parseFloat(mintAmount) || 0;
+  const redeemAmountNum = parseFloat(redeemAmount) || 0;
   
-  const xcheesePreview = calculateXCheeseForCheese(stakeAmountNum, stats.config);
-  const cheesePreview = calculateCheeseForXCheese(unstakeAmountNum, stats.config);
+  const xcheesePreview = calculateXCheeseForCheese(mintAmountNum, stats.config);
+  const cheesePreview = calculateCheeseForXCheese(redeemAmountNum, stats.config);
   
-  const isValidStakeAmount = stakeAmountNum >= XCHEESE_CONFIG.minDeposit;
-  const isValidUnstakeAmount = unstakeAmountNum >= XCHEESE_CONFIG.minUnstake;
-  const showStakeMinWarning = stakeAmountNum > 0 && !isValidStakeAmount;
-  const showUnstakeMinWarning = unstakeAmountNum > 0 && !isValidUnstakeAmount;
+  const isValidMintAmount = mintAmountNum >= XCHEESE_CONFIG.minDeposit;
+  const isValidRedeemAmount = redeemAmountNum >= XCHEESE_CONFIG.minRedeem;
+  const showMintMinWarning = mintAmountNum > 0 && !isValidMintAmount;
+  const showRedeemMinWarning = redeemAmountNum > 0 && !isValidRedeemAmount;
 
-  const handleStake = () => {
-    if (stakeAmountNum > 0 && onStake) {
-      onStake(stakeAmountNum);
-      setStakeAmount('');
+  const handleMint = () => {
+    if (mintAmountNum > 0 && onMint) {
+      onMint(mintAmountNum);
+      setMintAmount('');
     }
   };
 
-  const handleUnstake = () => {
-    if (unstakeAmountNum > 0 && onUnstake) {
-      onUnstake(unstakeAmountNum);
-      setUnstakeAmount('');
+  const handleRedeem = () => {
+    if (redeemAmountNum > 0 && onRedeem) {
+      onRedeem(redeemAmountNum);
+      setRedeemAmount('');
     }
   };
 
-  const handleMaxStake = () => setStakeAmount(balances.cheeseBalance.toString());
-  const handleMaxUnstake = () => setUnstakeAmount(balances.xcheeseBalance.toString());
+  const handleMaxMint = () => setMintAmount(balances.cheeseBalance.toString());
+  const handleMaxRedeem = () => setRedeemAmount(balances.xcheeseBalance.toString());
 
-  const isStakeDisabled = isStaking || !isValidStakeAmount || stakeAmountNum > balances.cheeseBalance || !account;
-  const isUnstakeDisabled = isUnstaking || !isValidUnstakeAmount || unstakeAmountNum > balances.xcheeseBalance || !account;
+  const isMintDisabled = isMinting || !isValidMintAmount || mintAmountNum > balances.cheeseBalance || !account;
+  const isRedeemDisabled = isRedeeming || !isValidRedeemAmount || redeemAmountNum > balances.xcheeseBalance || !account;
 
   return (
     <Card className="w-full bg-card/80 backdrop-blur border-primary/20 cheese-glow-subtle">
-      <Tabs defaultValue="stake" className="w-full">
+      <Tabs defaultValue="mint" className="w-full">
         <div className="p-4 pb-0">
           <TabsList className="grid w-full grid-cols-2 bg-muted/50">
-            <TabsTrigger value="stake" className="data-[state=active]:bg-card text-xs">
-              Stake
+            <TabsTrigger value="mint" className="data-[state=active]:bg-card text-xs">
+              Mint
             </TabsTrigger>
-            <TabsTrigger value="unstake" className="data-[state=active]:bg-card text-xs">
-              Unstake
+            <TabsTrigger value="redeem" className="data-[state=active]:bg-card text-xs">
+              Redeem
             </TabsTrigger>
           </TabsList>
         </div>
         
         <CardContent className="pt-4 pb-5">
-          {/* Stake Tab */}
-          <TabsContent value="stake" className="space-y-4 mt-0">
+          {/* Mint Tab */}
+          <TabsContent value="mint" className="space-y-4 mt-0">
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">Stake CHEESE</span>
+                <span className="text-muted-foreground">Deposit CHEESE</span>
                 <button 
-                  onClick={handleMaxStake}
+                  onClick={handleMaxMint}
                   className="text-cheese hover:text-cheese-light transition-colors font-mono"
                 >
                   MAX: {balances.cheeseBalance.toLocaleString(undefined, { maximumFractionDigits: 4 })}
@@ -97,8 +97,8 @@ export function XCheeseStaking({
               <Input
                 type="number"
                 placeholder="0.0000"
-                value={stakeAmount}
-                onChange={(e) => setStakeAmount(e.target.value)}
+                value={mintAmount}
+                onChange={(e) => setMintAmount(e.target.value)}
                 className="text-lg font-mono bg-muted/30 border-primary/10 focus:border-primary/40"
               />
             </div>
@@ -109,7 +109,7 @@ export function XCheeseStaking({
             
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">Receive xCHEESE</span>
+                <span className="text-muted-foreground">Mint xCHEESE</span>
                 <span className="text-muted-foreground font-mono">1:{stats.xcheesePerCheese.toFixed(4)}</span>
               </div>
               <div className="p-3 rounded-lg bg-muted/30 border border-primary/10">
@@ -120,12 +120,12 @@ export function XCheeseStaking({
                   <span className="text-xs text-muted-foreground">xCHEESE</span>
                 </div>
               </div>
-              {stakeAmountNum > 0 && (
+              {mintAmountNum > 0 && (
                 <p className="text-[10px] text-muted-foreground text-center">
                   1.5% fee — 1% to backing, 0.5% burned
                 </p>
               )}
-              {showStakeMinWarning && (
+              {showMintMinWarning && (
                 <p className="text-[10px] text-destructive text-center">
                   Minimum deposit is {XCHEESE_CONFIG.minDeposit} CHEESE
                 </p>
@@ -133,45 +133,45 @@ export function XCheeseStaking({
             </div>
             
             <button
-              onClick={handleStake}
-              disabled={isStakeDisabled}
+              onClick={handleMint}
+              disabled={isMintDisabled}
               className={cn(
                 "relative w-full px-6 py-3.5 rounded-xl",
                 "text-primary-foreground font-bold text-sm tracking-wider",
                 "transition-all duration-150 ease-out",
                 "focus:outline-none focus:ring-4 focus:ring-primary/50",
                 "select-none",
-                !isStakeDisabled && [
+                !isMintDisabled && [
                   "bg-cheese-gradient hover:bg-cheese-gradient-hover",
                   "animate-pulse-cheese hover:cheese-glow-intense",
                   "active:scale-95 cursor-pointer",
                 ],
-                isStakeDisabled && [
+                isMintDisabled && [
                   "bg-muted text-muted-foreground cursor-not-allowed opacity-60"
                 ]
               )}
             >
               <span className="relative z-10 drop-shadow-lg">
-                {!account ? 'Connect Wallet' : isStaking ? (
+                {!account ? 'Connect Wallet' : isMinting ? (
                   <span className="flex items-center justify-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    STAKING...
+                    MINTING...
                   </span>
-                ) : 'STAKE'}
+                ) : 'MINT'}
               </span>
-              {!isStakeDisabled && (
+              {!isMintDisabled && (
                 <div className="absolute inset-0 rounded-xl bg-gradient-to-t from-transparent via-transparent to-white/20 pointer-events-none" />
               )}
             </button>
           </TabsContent>
           
-          {/* Unstake Tab */}
-          <TabsContent value="unstake" className="space-y-4 mt-0">
+          {/* Redeem Tab */}
+          <TabsContent value="redeem" className="space-y-4 mt-0">
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">Unstake xCHEESE</span>
+                <span className="text-muted-foreground">Redeem xCHEESE</span>
                 <button 
-                  onClick={handleMaxUnstake}
+                  onClick={handleMaxRedeem}
                   className="text-cheese hover:text-cheese-light transition-colors font-mono"
                 >
                   MAX: {balances.xcheeseBalance.toLocaleString(undefined, { maximumFractionDigits: 4 })}
@@ -180,8 +180,8 @@ export function XCheeseStaking({
               <Input
                 type="number"
                 placeholder="0.0000"
-                value={unstakeAmount}
-                onChange={(e) => setUnstakeAmount(e.target.value)}
+                value={redeemAmount}
+                onChange={(e) => setRedeemAmount(e.target.value)}
                 className="text-lg font-mono bg-muted/30 border-primary/10 focus:border-primary/40"
               />
             </div>
@@ -203,46 +203,46 @@ export function XCheeseStaking({
                   <span className="text-xs text-muted-foreground">CHEESE</span>
                 </div>
               </div>
-              {unstakeAmountNum > 0 && (
+              {redeemAmountNum > 0 && (
                 <p className="text-[10px] text-muted-foreground text-center">
                   0.5% burn fee — instant redemption, no cooldown
                 </p>
               )}
-              {showUnstakeMinWarning && (
+              {showRedeemMinWarning && (
                 <p className="text-[10px] text-destructive text-center">
-                  Minimum unstake is {XCHEESE_CONFIG.minUnstake} xCHEESE
+                  Minimum redeem is {XCHEESE_CONFIG.minRedeem} xCHEESE
                 </p>
               )}
             </div>
             
             <button
-              onClick={handleUnstake}
-              disabled={isUnstakeDisabled}
+              onClick={handleRedeem}
+              disabled={isRedeemDisabled}
               className={cn(
                 "relative w-full px-6 py-3.5 rounded-xl",
                 "text-primary-foreground font-bold text-sm tracking-wider",
                 "transition-all duration-150 ease-out",
                 "focus:outline-none focus:ring-4 focus:ring-primary/50",
                 "select-none",
-                !isUnstakeDisabled && [
+                !isRedeemDisabled && [
                   "bg-cheese-gradient hover:bg-cheese-gradient-hover",
                   "animate-pulse-cheese hover:cheese-glow-intense",
                   "active:scale-95 cursor-pointer",
                 ],
-                isUnstakeDisabled && [
+                isRedeemDisabled && [
                   "bg-muted text-muted-foreground cursor-not-allowed opacity-60"
                 ]
               )}
             >
               <span className="relative z-10 drop-shadow-lg">
-                {!account ? 'Connect Wallet' : isUnstaking ? (
+                {!account ? 'Connect Wallet' : isRedeeming ? (
                   <span className="flex items-center justify-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    UNSTAKING...
+                    REDEEMING...
                   </span>
-                ) : 'UNSTAKE'}
+                ) : 'REDEEM'}
               </span>
-              {!isUnstakeDisabled && (
+              {!isRedeemDisabled && (
                 <div className="absolute inset-0 rounded-xl bg-gradient-to-t from-transparent via-transparent to-white/20 pointer-events-none" />
               )}
             </button>

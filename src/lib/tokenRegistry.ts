@@ -29,7 +29,7 @@ export const TOKEN_REGISTRY: Record<string, TokenInfo> = {
     contract: 'xcheesetoken',
     precision: 4,
     name: 'xCHEESE',
-    description: 'Yield-bearing wrapped CHEESE - stake CHEESE, earn yield automatically',
+    description: 'Wrapped CHEESE utility token — mint with CHEESE, redeem anytime',
   },
 };
 

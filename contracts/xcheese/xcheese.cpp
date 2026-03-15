@@ -49,7 +49,7 @@ namespace xcheese {
         check(config.exists(), "Contract not initialized");
         auto cfg = config.get();
         
-        if (memo == "stake") {
+        if (memo == "mint") {
             check(quantity.amount >= MIN_DEPOSIT_AMOUNT, 
                   "Minimum deposit is 1.0000 CHEESE");
             
@@ -61,7 +61,7 @@ namespace xcheese {
             
             asset user_deposit = asset(user_amount, CHEESE_SYMBOL);
             
-            // Calculate xCHEESE for user's 98.5% portion
+            // Calculate xCHEESE to mint for user's 98.5% portion
             asset xcheese_to_mint = calculate_xcheese_for_cheese(user_deposit, cfg);
             check(xcheese_to_mint.amount > 0, "Output too small after fees");
             
@@ -85,7 +85,7 @@ namespace xcheese {
                 ).send();
             }
         } else {
-            // External donation/yield — increases backing for all holders
+            // External donation — increases backing for all holders
             // This handles CHEESE arriving from Alcor swaps (vote rewards)
             // and any other direct donations
             cfg.cheese_backing += quantity;
@@ -104,10 +104,10 @@ namespace xcheese {
         check(config.exists(), "Contract not initialized");
         auto cfg = config.get();
         
-        check(memo == "unstake", "Invalid memo. Use 'unstake' for instant redemption");
+        check(memo == "redeem", "Invalid memo. Use 'redeem' for instant redemption");
         
         check(quantity.amount >= MIN_UNSTAKE_AMOUNT, 
-              "Minimum unstake is 1.0000 xCHEESE");
+              "Minimum redeem is 1.0000 xCHEESE");
         
         // Calculate full CHEESE value at current ratio
         asset full_cheese_value = calculate_cheese_for_xcheese(quantity, cfg);
@@ -161,11 +161,11 @@ namespace xcheese {
         check(config.exists(), "Contract not initialized");
         auto cfg = config.get();
         
-        // Split: 20% staked to CPU (maintains vote weight), 80% swapped to CHEESE
+        // Split: 20% to CPU (maintains vote weight), 80% swapped to CHEESE
         int64_t cpu_amount = (quantity.amount * CPU_STAKE_BPS) / 10000;
         int64_t swap_amount = quantity.amount - cpu_amount;
         
-        // Stake 20% to CPU (self-delegate to maintain vote weight)
+        // Delegate 20% to CPU (self-delegate to maintain vote weight)
         if (cpu_amount > 0) {
             asset cpu_stake = asset(cpu_amount, WAX_SYMBOL);
             asset zero_net = asset(0, WAX_SYMBOL);
@@ -190,7 +190,7 @@ namespace xcheese {
 
     void xcheese_contract::claimrewards() {
         // PUBLIC — anyone can call to trigger WAX vote reward claiming
-        // The resulting WAX arrives via on_wax_transfer → CPU stake + Alcor swap
+        // The resulting WAX arrives via on_wax_transfer → CPU delegation + Alcor swap
         // The resulting CHEESE arrives via on_cheese_transfer → auto-compounds backing
         
         config_table config(get_self(), get_self().value);
@@ -234,7 +234,7 @@ namespace xcheese {
             permission_level{get_self(), "active"_n},
             XCHEESE_TOKEN_CONTRACT,
             "issue"_n,
-            std::make_tuple(to, amount, string("xCHEESE staking reward"))
+            std::make_tuple(to, amount, string("xCHEESE mint"))
         ).send();
     }
 
@@ -246,7 +246,7 @@ namespace xcheese {
             permission_level{get_self(), "active"_n},
             XCHEESE_TOKEN_CONTRACT,
             "retire"_n,
-            std::make_tuple(amount, string("xCHEESE unstake burn"))
+            std::make_tuple(amount, string("xCHEESE redeem burn"))
         ).send();
     }
 
