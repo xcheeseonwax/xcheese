@@ -131,7 +131,7 @@ const About = () => {
                   },
                   {
                     step: "4",
-                    text: "Approve the transaction in your wallet and you'll receive xCHEESE tokens based on the current exchange rate",
+                    text: "Approve the transaction in your wallet and you'll receive xCHEESE tokens based on the current conversion rate",
                   },
                 ].map((item) => (
                   <div key={item.step} className="flex gap-4 items-start">
