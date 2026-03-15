@@ -113,7 +113,7 @@ export function calculateConversionRate(config: XCheeseConfig | null): Conversio
 }
 
 export function calculateXCheeseForCheese(cheeseAmount: number, config: XCheeseConfig | null): number {
-  const rate = calculateExchangeRate(config);
+  const rate = calculateConversionRate(config);
   const feePercent = (XCHEESE_CONFIG.depositBackingFeePercent + XCHEESE_CONFIG.depositNullFeePercent) / 100;
   const amountAfterFee = cheeseAmount * (1 - feePercent);
   return amountAfterFee * rate.xcheesePerCheese;
