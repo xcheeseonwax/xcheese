@@ -51,7 +51,7 @@ export interface Asset {
   precision: number;
 }
 
-export interface ExchangeRate {
+export interface ConversionRate {
   rate: number;
   cheesePerXCheese: number;
   xcheesePerCheese: number;
