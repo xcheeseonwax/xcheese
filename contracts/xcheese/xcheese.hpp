@@ -14,13 +14,13 @@ namespace xcheese {
     // CONSTANTS
     // ============================================
     
-    // Deposit fee: 1.5% total (1% backing + 0.5% burn)
+    // Deposit fee: 1.5% total (1% backing + 0.5% null)
     static constexpr uint16_t DEPOSIT_BACKING_FEE_BPS = 100;  // 1.0%
-    static constexpr uint16_t DEPOSIT_BURN_FEE_BPS = 50;      // 0.5%
+    static constexpr uint16_t DEPOSIT_NULL_FEE_BPS = 50;      // 0.5%
     static constexpr uint16_t DEPOSIT_TOTAL_FEE_BPS = 150;    // 1.5%
     
-    // Redemption burn fee: 0.1% burned to eosio.null
-    static constexpr uint16_t REDEEM_BURN_FEE_BPS = 10;       // 0.1%
+    // Redemption null fee: 0.1% nulled to eosio.null
+    static constexpr uint16_t REDEEM_NULL_FEE_BPS = 10;       // 0.1%
     
     // Token symbols
     static constexpr symbol CHEESE_SYMBOL = symbol("CHEESE", 4);
@@ -29,7 +29,7 @@ namespace xcheese {
     
     // Contract accounts
     static constexpr name CHEESE_CONTRACT = "cheeseburger"_n;
-    static constexpr name BURN_ACCOUNT = "eosio.null"_n;
+    static constexpr name NULL_ACCOUNT = "eosio.null"_n;
     static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheesetoken"_n;
     
     // WAX system contracts

@@ -167,11 +167,11 @@ const About = () => {
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
-                      0.1% burn fee (sent to eosio.null)
+                      0.1% null fee (sent to eosio.null)
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
-                      Full value at current exchange rate minus burn fee
+                      Full value at current exchange rate minus null fee
                     </li>
                   </ul>
                 </CardContent>
@@ -263,8 +263,8 @@ const About = () => {
                     </tr>
                     <tr>
                       <td className="p-4 font-medium text-foreground">Redeem</td>
-                      <td className="p-4">0.5% burn</td>
-                      <td className="p-4">0.5% → nulled (eosio.null)</td>
+                      <td className="p-4">0.1% null</td>
+                      <td className="p-4">0.1% → nulled (eosio.null)</td>
                     </tr>
                   </tbody>
                 </table>

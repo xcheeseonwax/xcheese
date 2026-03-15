@@ -15,8 +15,8 @@ export const XCHEESE_CONFIG = {
   // Fees
   depositFeePercent: 1.5,
   depositBackingFeePercent: 1.0,
-  depositBurnFeePercent: 0.5,
-  redeemBurnFeePercent: 0.1,
+  depositNullFeePercent: 0.5,
+  redeemNullFeePercent: 0.1,
 
   // Minimums
   minDeposit: 1.0,
@@ -114,7 +114,7 @@ export function calculateExchangeRate(config: XCheeseConfig | null): ExchangeRat
 
 export function calculateXCheeseForCheese(cheeseAmount: number, config: XCheeseConfig | null): number {
   const rate = calculateExchangeRate(config);
-  const feePercent = XCHEESE_CONFIG.depositFeePercent / 100;
+  const feePercent = (XCHEESE_CONFIG.depositBackingFeePercent + XCHEESE_CONFIG.depositNullFeePercent) / 100;
   const amountAfterFee = cheeseAmount * (1 - feePercent);
   return amountAfterFee * rate.xcheesePerCheese;
 }
@@ -122,8 +122,8 @@ export function calculateXCheeseForCheese(cheeseAmount: number, config: XCheeseC
 export function calculateCheeseForXCheese(xcheeseAmount: number, config: XCheeseConfig | null): number {
   const rate = calculateExchangeRate(config);
   const fullValue = xcheeseAmount * rate.cheesePerXCheese;
-  const burnFee = fullValue * (XCHEESE_CONFIG.redeemBurnFeePercent / 100);
-  return fullValue - burnFee;
+  const nullFee = fullValue * (XCHEESE_CONFIG.redeemNullFeePercent / 100);
+  return fullValue - nullFee;
 }
 
 // ============================================

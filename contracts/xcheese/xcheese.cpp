@@ -53,10 +53,10 @@ namespace xcheese {
             check(quantity.amount >= MIN_DEPOSIT_AMOUNT, 
                   "Minimum deposit is 1.0000 CHEESE");
             
-            // Calculate 1.5% deposit fee (1% backing + 0.5% burn)
+            // Calculate 1.5% deposit fee (1% backing + 0.5% null)
             int64_t total_fee = (quantity.amount * DEPOSIT_TOTAL_FEE_BPS) / 10000;
-            int64_t burn_fee = (quantity.amount * DEPOSIT_BURN_FEE_BPS) / 10000;
-            int64_t backing_fee = total_fee - burn_fee;
+            int64_t null_fee = (quantity.amount * DEPOSIT_NULL_FEE_BPS) / 10000;
+            int64_t backing_fee = total_fee - null_fee;
             int64_t user_amount = quantity.amount - total_fee;
             
             asset user_deposit = asset(user_amount, CHEESE_SYMBOL);
@@ -73,15 +73,15 @@ namespace xcheese {
             
             issue_xcheese(from, xcheese_to_mint);
             
-            // Burn 0.5% fee
-            if (burn_fee > 0) {
-                asset burn_amount = asset(burn_fee, CHEESE_SYMBOL);
+            // Null 0.5% fee
+            if (null_fee > 0) {
+                asset null_amount = asset(null_fee, CHEESE_SYMBOL);
                 action(
                     permission_level{get_self(), "active"_n},
                     CHEESE_CONTRACT,
                     "transfer"_n,
-                    std::make_tuple(get_self(), BURN_ACCOUNT, burn_amount,
-                                    string("xCHEESE deposit burn"))
+                    std::make_tuple(get_self(), NULL_ACCOUNT, null_amount,
+                                    string("xCHEESE deposit null"))
                 ).send();
             }
         } else {
@@ -113,12 +113,12 @@ namespace xcheese {
         asset full_cheese_value = calculate_cheese_for_xcheese(quantity, cfg);
         check(full_cheese_value.amount > 0, "Withdrawal amount too small");
         
-        // 0.1% burn fee on redemption
-        int64_t burn_fee_amount = (full_cheese_value.amount * REDEEM_BURN_FEE_BPS) / 10000;
-        int64_t user_receives = full_cheese_value.amount - burn_fee_amount;
+        // 0.1% null fee on redemption
+        int64_t null_fee_amount = (full_cheese_value.amount * REDEEM_NULL_FEE_BPS) / 10000;
+        int64_t user_receives = full_cheese_value.amount - null_fee_amount;
         
         asset user_payout = asset(user_receives, CHEESE_SYMBOL);
-        check(user_payout.amount > 0, "Payout too small after burn fee");
+        check(user_payout.amount > 0, "Payout too small after null fee");
         
         cfg.xcheese_supply -= quantity;
         cfg.cheese_backing -= full_cheese_value;
@@ -136,15 +136,15 @@ namespace xcheese {
                           string("xCHEESE redemption"))
         ).send();
         
-        // Burn 0.5% fee
-        if (burn_fee_amount > 0) {
-            asset burn_amount = asset(burn_fee_amount, CHEESE_SYMBOL);
+        // Null 0.1% fee
+        if (null_fee_amount > 0) {
+            asset null_amount = asset(null_fee_amount, CHEESE_SYMBOL);
             action(
                 permission_level{get_self(), "active"_n},
                 CHEESE_CONTRACT,
                 "transfer"_n,
-                std::make_tuple(get_self(), BURN_ACCOUNT, burn_amount,
-                                string("xCHEESE redemption burn fee"))
+                std::make_tuple(get_self(), NULL_ACCOUNT, null_amount,
+                                string("xCHEESE redemption null fee"))
             ).send();
         }
     }
@@ -197,7 +197,6 @@ namespace xcheese {
         check(config.exists(), "Contract not initialized");
         
         // Claim GBM vote rewards from eosio system contract
-        // Same pattern as cheeseburner contract (cheese.null)
         action(
             permission_level{get_self(), "active"_n},
             EOSIO_CONTRACT,
@@ -246,7 +245,7 @@ namespace xcheese {
             permission_level{get_self(), "active"_n},
             XCHEESE_TOKEN_CONTRACT,
             "retire"_n,
-            std::make_tuple(amount, string("xCHEESE redeem burn"))
+            std::make_tuple(amount, string("xCHEESE redeem retire"))
         ).send();
     }
 

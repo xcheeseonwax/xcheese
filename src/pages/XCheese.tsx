@@ -38,7 +38,7 @@ const XCheese = () => {
     const expectedOutput = calculateXCheeseForCheese(safe, freshConfig);
     const confirmed = window.confirm(
       `Deposit ${safe.toFixed(4)} CHEESE to receive ~${expectedOutput.toFixed(4)} xCHEESE.\n\n` +
-      `Fee: ${XCHEESE_CONFIG.depositFeePercent}% (${XCHEESE_CONFIG.depositBackingFeePercent}% to backing, ${XCHEESE_CONFIG.depositBurnFeePercent}% burned)\n\n` +
+      `Fee: ${XCHEESE_CONFIG.depositFeePercent}% (${XCHEESE_CONFIG.depositBackingFeePercent}% to backing, ${XCHEESE_CONFIG.depositNullFeePercent}% nulled)\n\n` +
       `Proceed?`
     );
     if (!confirmed) return false;
@@ -77,7 +77,7 @@ const XCheese = () => {
     const expectedOutput = calculateCheeseForXCheese(safe, freshConfig);
     const confirmed = window.confirm(
       `Redeem ${safe.toFixed(4)} xCHEESE to receive ~${expectedOutput.toFixed(4)} CHEESE.\n\n` +
-      `Fee: ${XCHEESE_CONFIG.redeemBurnFeePercent}% burn fee — instant redemption, no cooldown.\n\n` +
+      `Fee: ${XCHEESE_CONFIG.redeemNullFeePercent}% null fee — instant redemption, no cooldown.\n\n` +
       `Proceed?`
     );
     if (!confirmed) return false;
@@ -143,11 +143,11 @@ const XCheese = () => {
           <ul className="space-y-2 text-xs text-muted-foreground">
             <li className="flex items-start gap-2">
               <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-              <span>1.5% entry fee (1% backing + 0.5% burned) — boosts rate for holders</span>
+              <span>1.5% entry fee (1% backing + 0.5% nulled) — boosts rate for holders</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-              <span>0.1% burn fee on redemption — deflationary</span>
+              <span>0.1% null fee on redemption — deflationary</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
