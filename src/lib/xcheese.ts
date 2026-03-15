@@ -73,11 +73,25 @@ export function parseAsset(assetString: string): Asset {
 }
 
 export function formatAsset(amount: number, symbol: string, precision: number = 4): string {
-  return `${amount.toFixed(precision)} ${symbol}`;
+  const factor = Math.pow(10, precision);
+  const truncated = Math.floor(amount * factor) / factor;
+  return `${truncated.toFixed(precision)} ${symbol}`;
 }
 
 export function assetToNumber(assetString: string): number {
   return parseAsset(assetString).amount;
+}
+
+// ============================================
+// INPUT SANITIZATION
+// ============================================
+
+const MAX_TOKEN_SUPPLY = 21_000_000;
+
+export function sanitizeAmount(amount: number): number {
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  if (amount > MAX_TOKEN_SUPPLY) return 0;
+  return Math.floor(amount * 10000) / 10000;
 }
 
 // ============================================
