@@ -79,7 +79,7 @@ const About = () => {
                   Conversion Rate Mechanics
                 </h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The exchange rate between xCHEESE and CHEESE is determined by
+                  The conversion rate between xCHEESE and CHEESE is determined by
                   the ratio of CHEESE in the backing pool to total xCHEESE in
                   circulation. As protocol fees are processed, this ratio may
                   change.
