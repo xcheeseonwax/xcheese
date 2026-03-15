@@ -1,26 +1,33 @@
 
 
-# Update Token Contract Account Name + Max Supply + Fix Comment
+# Restructure xCHEESE: xSOV-Style Model (Updated Fees)
 
-## Changes needed across 5 files:
+## Fee Structure Update
 
-### 1. `contracts/xcheese/xcheese.hpp`
-- **Line 24**: Remove duplicate "14%" comment, keep only "5%"
-- **Line 54**: `"xcheestoken"_n` → `"xcheesetoken"_n`  (note: WAX account names are max 12 chars, `xcheesetoken` is exactly 12 ✓)
-- **Line 176**: `"xcheestoken::transfer"` → `"xcheesetoken::transfer"`
+The user wants to keep the 0.5% burn fee on both deposit and redemption:
 
-### 2. `contracts/xcheese/xcheese.cpp`
-- **Line 21**: Update comment — change `xcheestoken` → `xcheesetoken` and max supply from `100000000000.0000` → `21000000.0000`
+```text
+DEPOSIT:  1.0% to backing + 0.5% burned to eosio.null = 1.5% total
+REDEEM:   0.5% burned to eosio.null (deducted from CHEESE payout)
+```
 
-### 3. `contracts/xcheestoken/Makefile`
-- **Line 4**: `CONTRACT = xcheestoken` → `CONTRACT = xcheesetoken`
-- **Line 35**: Update max supply from `100000000000.0000` → `21000000.0000` and account name
+This is the only change from the previously approved plan. Everything else remains the same — no lockups, no cheesecheese staking, no emergency rebalance, no WaxDAO drip, instant redemption.
 
-### 4. `src/lib/xcheese.ts`
-- **Line 13**: `tokenContract: 'xcheestoken'` → `tokenContract: 'xcheesetoken'`
+## Summary of All Changes (12 files)
 
-### 5. `src/lib/tokenRegistry.ts`
-- **Line 25**: `contract: 'xcheesewaxxx'` → `contract: 'xcheesetoken'`
-
-All 5 files updated in parallel. No logic changes — just account name alignment and max supply correction.
+| Action | File | What changes |
+|--------|------|-------------|
+| Rewrite | `contracts/xcheese/xcheese.hpp` | Remove cooldown/staking/emergency constants & tables. Keep `DEPOSIT_BACKING_FEE_BPS=100`, `DEPOSIT_BURN_FEE_BPS=50`, `UNSTAKE_BURN_FEE_BPS=50`. Remove `unstakes_table`, simplify `config_s` to just `cheese_backing` + `xcheese_supply`. Remove `claimunstake`, `processemerg`, `claimescrow` actions. Add `claimrewards`. |
+| Rewrite | `contracts/xcheese/xcheese.cpp` | Deposit: 1% backing + 0.5% burn, mint xCHEESE for remainder. Redeem: calculate CHEESE at ratio, deduct 0.5% burn, send rest instantly. Add `claimrewards` (claims WAX vote rewards → swaps to CHEESE → adds to backing). Remove all cooldown/staking/emergency/escrow logic. |
+| No change | `contracts/xcheestoken/` | Token contract unchanged. |
+| Update | `src/lib/xcheese.ts` | Remove cooldown/instant-unstake/emergency config & types. Keep `depositBurnFeePercent: 0.5` and `unstakeBurnFeePercent: 0.5`. Remove `UnstakeRecord`, `fetchUserUnstakes`, cooldown helpers, instant unstake helpers. Simplify `calculateCheeseForXCheese` to apply 0.5% burn. Replace action builders with simple stake/unstake/claimRewards. |
+| Update | `src/hooks/useXCheeseStats.ts` | Remove emergency/liquid/staked state and countdown timers. |
+| Delete | `src/hooks/useXCheesePendingUnstakes.ts` | No pending unstakes anymore. |
+| Update | `src/components/xcheese/XCheeseStaking.tsx` | 2 tabs (Stake/Unstake). Stake shows "1.5% fee (1% backing, 0.5% burned)". Unstake shows "0.5% burn fee" and instant redemption. Remove instant unstake toggle, pending tab. |
+| Update | `src/components/xcheese/XCheeseStats.tsx` | Remove Liquid Reserve, Est. APY. Keep Exchange Rate, TVL, Supply. |
+| Delete | `src/components/xcheese/EmergencyStatus.tsx` | No emergency system. |
+| Delete | `src/components/xcheese/PendingUnstakes.tsx` | No pending unstakes. |
+| Rename+Update | `ClaimDrip.tsx` → `ClaimRewards.tsx` | "Claim WAX vote rewards" instead of "Claim Drip". Calls `claimrewards` action. |
+| Update | `src/components/xcheese/SimulationPopup.tsx` | Remove emergency/drip/instant-penalty references. Show fee-driven rate growth only. |
+| Update | `src/pages/XCheese.tsx` | Remove emergency/pending unstake handlers & state. Rename drip → rewards. Update feature list. |
 
