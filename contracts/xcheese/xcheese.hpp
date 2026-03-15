@@ -15,7 +15,6 @@ namespace xcheese {
     // ============================================
     
     // Deposit fee: 1.5% total (1% backing + 0.5% burn)
-    // Using basis points for precision (10000 = 100%)
     static constexpr uint16_t DEPOSIT_BACKING_FEE_BPS = 100;  // 1.0%
     static constexpr uint16_t DEPOSIT_BURN_FEE_BPS = 50;      // 0.5%
     static constexpr uint16_t DEPOSIT_TOTAL_FEE_BPS = 150;    // 1.5%
@@ -26,47 +25,53 @@ namespace xcheese {
     // Token symbols
     static constexpr symbol CHEESE_SYMBOL = symbol("CHEESE", 4);
     static constexpr symbol XCHEESE_SYMBOL = symbol("XCHEESE", 4);
+    static constexpr symbol WAX_SYMBOL = symbol("WAX", 8);
     
     // Contract accounts
     static constexpr name CHEESE_CONTRACT = "cheeseburger"_n;
     static constexpr name BURN_ACCOUNT = "eosio.null"_n;
-    
-    // xCHEESE token contract (separate standard eosio.token)
     static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheesetoken"_n;
+    
+    // WAX system contracts
+    static constexpr name EOSIO_CONTRACT = "eosio"_n;
+    static constexpr name EOSIO_TOKEN = "eosio.token"_n;
+    
+    // Alcor DEX
+    static constexpr name ALCOR_SWAP_CONTRACT = "swap.alcor"_n;
+    
+    // WAX vote reward CPU staking split (basis points)
+    // 20% staked to CPU (maintains vote weight), 80% swapped to CHEESE
+    static constexpr uint16_t CPU_STAKE_BPS = 2000;   // 20%
 
-    // Minimum amounts (prevent dust attacks and rounding exploits)
+    // Minimum amounts
     static constexpr int64_t MIN_DEPOSIT_AMOUNT = 10000;  // 1.0000 CHEESE
     static constexpr int64_t MIN_UNSTAKE_AMOUNT = 10000;  // 1.0000 xCHEESE
     
-    // Memo length limit (prevent RAM abuse)
+    // Memo length limit
     static constexpr uint32_t MAX_MEMO_LENGTH = 256;
 
     // ============================================
     // TABLE STRUCTURES
     // ============================================
 
-    /**
-     * @brief Configuration singleton storing global state
-     * Simplified xSOV-style: no lockups, no staking split, 100% liquid
-     */
     struct [[eosio::table("config")]] config_s {
         // Total CHEESE backing all xCHEESE
         asset cheese_backing = asset(0, CHEESE_SYMBOL);
         
-        // Total xCHEESE tokens minted (tracked here for ratio calculations)
+        // Total xCHEESE tokens minted
         asset xcheese_supply = asset(0, XCHEESE_SYMBOL);
+        
+        // Alcor pool ID for WAX→CHEESE swaps
+        uint64_t alcor_pool_id = 1252;
     };
     
     typedef singleton<"config"_n, config_s> config_table;
     typedef multi_index<"config"_n, config_s> config_table_abi;
 
     // ============================================
-    // EXTERNAL TOKEN TABLE (for reading balances)
+    // EXTERNAL TOKEN TABLE
     // ============================================
     
-    /**
-     * @brief Standard eosio.token accounts table structure
-     */
     struct account_s {
         asset balance;
         uint64_t primary_key() const { return balance.symbol.code().raw(); }
@@ -82,15 +87,18 @@ namespace xcheese {
     public:
         using contract::contract;
 
-        /**
-         * @brief Initialize contract configuration
-         */
         [[eosio::action]]
         void init();
 
         /**
-         * @brief Claim WAX vote rewards and convert to CHEESE backing (PUBLIC)
-         * Anyone can call — claims vote rewards, swaps to CHEESE, adds to backing
+         * @brief Set the Alcor pool ID for WAX→CHEESE swaps (admin only)
+         */
+        [[eosio::action]]
+        void setpoolid(uint64_t pool_id);
+
+        /**
+         * @brief Claim WAX vote rewards, stake 20% CPU, swap 80% to CHEESE via Alcor
+         * Anyone can call — public action
          */
         [[eosio::action]]
         void claimrewards();
@@ -103,17 +111,22 @@ namespace xcheese {
 
         /**
          * @brief Handle incoming xCHEESE transfers (instant redemption)
-         * Users transfer xCHEESE to this contract with memo "unstake" for instant redemption
          */
         [[eosio::on_notify("xcheesetoken::transfer")]]
         void on_xcheese_transfer(name from, name to, asset quantity, string memo);
 
+        /**
+         * @brief Handle incoming WAX from vote rewards — stake CPU + swap to CHEESE
+         */
+        [[eosio::on_notify("eosio.token::transfer")]]
+        void on_wax_transfer(name from, name to, asset quantity, string memo);
+
     private:
-        // Helper functions
         void issue_xcheese(name to, asset amount);
         void retire_xcheese(asset amount);
         asset calculate_xcheese_for_cheese(asset cheese_in, const config_s& cfg);
         asset calculate_cheese_for_xcheese(asset xcheese_in, const config_s& cfg);
+        void swap_wax_to_cheese(asset wax_amount, uint64_t pool_id);
     };
 
 } // namespace xcheese
