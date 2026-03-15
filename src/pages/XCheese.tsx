@@ -110,9 +110,10 @@ const XCheese = () => {
             </li>
           </ul>
         </div>
+        </div>
+      </div>
       </div>
     </div>
-  );
 };
 
 export default XCheese;
