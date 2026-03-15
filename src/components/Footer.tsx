@@ -45,7 +45,7 @@ export const Footer = () => {
             <ul className="space-y-3">
               <li>
                 <Link to="/xcheese" className="text-muted-foreground hover:text-primary transition-colors">
-                  Stake xCHEESE
+                  Mint xCHEESE
                 </Link>
               </li>
               <li>
