@@ -5,6 +5,7 @@ import {
   calculateXCheeseForCheese, 
   calculateCheeseForXCheese,
   XCHEESE_CONFIG,
+  sanitizeAmount,
 } from '@/lib/xcheese';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -17,8 +18,8 @@ import {
 
 interface XCheeseStakingProps {
   account: string | null;
-  onMint?: (amount: number) => void;
-  onRedeem?: (amount: number) => void;
+  onMint?: (amount: number) => Promise<boolean>;
+  onRedeem?: (amount: number) => Promise<boolean>;
   isMinting?: boolean;
   isRedeeming?: boolean;
 }
@@ -36,8 +37,8 @@ export function XCheeseStaking({
   const [mintAmount, setMintAmount] = useState('');
   const [redeemAmount, setRedeemAmount] = useState('');
 
-  const mintAmountNum = parseFloat(mintAmount) || 0;
-  const redeemAmountNum = parseFloat(redeemAmount) || 0;
+  const mintAmountNum = sanitizeAmount(parseFloat(mintAmount) || 0);
+  const redeemAmountNum = sanitizeAmount(parseFloat(redeemAmount) || 0);
   
   const xcheesePreview = calculateXCheeseForCheese(mintAmountNum, stats.config);
   const cheesePreview = calculateCheeseForXCheese(redeemAmountNum, stats.config);
@@ -47,26 +48,28 @@ export function XCheeseStaking({
   const showMintMinWarning = mintAmountNum > 0 && !isValidMintAmount;
   const showRedeemMinWarning = redeemAmountNum > 0 && !isValidRedeemAmount;
 
-  const handleMint = () => {
+  const handleMint = async () => {
     if (mintAmountNum > 0 && onMint) {
-      onMint(mintAmountNum);
-      setMintAmount('');
+      const success = await onMint(mintAmountNum);
+      if (success) setMintAmount('');
     }
   };
 
-  const handleRedeem = () => {
+  const handleRedeem = async () => {
     if (redeemAmountNum > 0 && onRedeem) {
-      onRedeem(redeemAmountNum);
-      setRedeemAmount('');
+      const success = await onRedeem(redeemAmountNum);
+      if (success) setRedeemAmount('');
     }
   };
 
-  // Adjust max mint to account for 1.5% deposit fee (matching xSOV pattern)
   const handleMaxMint = () => {
-    const feeAdjusted = Math.floor((balances.cheeseBalance / 1.015) * 10000) / 10000;
-    setMintAmount(feeAdjusted.toString());
+    const truncated = Math.floor(balances.cheeseBalance * 10000) / 10000;
+    setMintAmount(truncated.toString());
   };
-  const handleMaxRedeem = () => setRedeemAmount(balances.xcheeseBalance.toString());
+  const handleMaxRedeem = () => {
+    const truncated = Math.floor(balances.xcheeseBalance * 10000) / 10000;
+    setRedeemAmount(truncated.toString());
+  };
 
   const isMintDisabled = isMinting || !isValidMintAmount || mintAmountNum > balances.cheeseBalance || !account;
   const isRedeemDisabled = isRedeeming || !isValidRedeemAmount || redeemAmountNum > balances.xcheeseBalance || !account;
@@ -103,6 +106,8 @@ export function XCheeseStaking({
                 placeholder="0.0000"
                 value={mintAmount}
                 onChange={(e) => setMintAmount(e.target.value)}
+                min="0"
+                step="0.0001"
                 className="text-lg font-mono bg-muted/30 border-primary/10 focus:border-primary/40"
               />
             </div>
@@ -186,6 +191,8 @@ export function XCheeseStaking({
                 placeholder="0.0000"
                 value={redeemAmount}
                 onChange={(e) => setRedeemAmount(e.target.value)}
+                min="0"
+                step="0.0001"
                 className="text-lg font-mono bg-muted/30 border-primary/10 focus:border-primary/40"
               />
             </div>
