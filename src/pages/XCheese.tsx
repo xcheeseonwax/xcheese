@@ -77,7 +77,7 @@ const XCheese = () => {
     const expectedOutput = calculateCheeseForXCheese(safe, freshConfig);
     const confirmed = window.confirm(
       `Redeem ${safe.toFixed(4)} xCHEESE to receive ~${expectedOutput.toFixed(4)} CHEESE.\n\n` +
-      `Fee: ${XCHEESE_CONFIG.redeemBurnFeePercent}% burn fee — instant redemption, no cooldown.\n\n` +
+      `Fee: ${XCHEESE_CONFIG.redeemNullFeePercent}% null fee — instant redemption, no cooldown.\n\n` +
       `Proceed?`
     );
     if (!confirmed) return false;
