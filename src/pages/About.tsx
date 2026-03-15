@@ -263,8 +263,8 @@ const About = () => {
                     </tr>
                     <tr>
                       <td className="p-4 font-medium text-foreground">Redeem</td>
-                      <td className="p-4">0.5% burn</td>
-                      <td className="p-4">0.5% → nulled (eosio.null)</td>
+                      <td className="p-4">0.1% null</td>
+                      <td className="p-4">0.1% → nulled (eosio.null)</td>
                     </tr>
                   </tbody>
                 </table>
