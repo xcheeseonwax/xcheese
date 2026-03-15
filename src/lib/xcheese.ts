@@ -6,26 +6,23 @@
 // ============================================
 
 export const XCHEESE_CONFIG = {
-  // Staking contract account
   contractAccount: 'xcheeseliqst',
-  
-  // xCHEESE token contract (separate standard eosio.token)
   tokenContract: 'xcheesetoken',
-  
-  // Other token contracts
   cheeseContract: 'cheeseburger',
-  
+  alcorSwapContract: 'swap.alcor',
+  alcorPoolId: 1252,
+
   // Fees
-  depositFeePercent: 1.5, // 1.5% total deposit fee
-  depositBackingFeePercent: 1.0, // 1.0% goes to backing
-  depositBurnFeePercent: 0.5, // 0.5% burned (sent to eosio.null)
-  redeemBurnFeePercent: 0.5, // 0.5% burned on redemption
-  
-  // Minimum amounts (prevent dust attacks - matches smart contract)
-  minDeposit: 1.0,    // 1.0000 CHEESE minimum
-  minUnstake: 1.0,    // 1.0000 xCHEESE minimum
-  
-  // RPC endpoints (CORS-friendly)
+  depositFeePercent: 1.5,
+  depositBackingFeePercent: 1.0,
+  depositBurnFeePercent: 0.5,
+  redeemBurnFeePercent: 0.5,
+
+  // Minimums
+  minDeposit: 1.0,
+  minUnstake: 1.0,
+
+  // RPC endpoints
   rpcEndpoints: [
     'https://wax.pink.gg',
     'https://api.waxsweden.org',
@@ -41,6 +38,7 @@ export const XCHEESE_CONFIG = {
 export interface XCheeseConfig {
   cheese_backing: string;
   xcheese_supply: string;
+  alcor_pool_id?: number;
 }
 
 export interface TokenBalance {
@@ -68,13 +66,10 @@ export function parseAsset(assetString: string): Asset {
   if (parts.length !== 2) {
     return { amount: 0, symbol: 'UNKNOWN', precision: 4 };
   }
-  
   const [amountStr, symbol] = parts;
   const decimalIndex = amountStr.indexOf('.');
   const precision = decimalIndex >= 0 ? amountStr.length - decimalIndex - 1 : 0;
-  const amount = parseFloat(amountStr);
-  
-  return { amount, symbol, precision };
+  return { amount: parseFloat(amountStr), symbol, precision };
 }
 
 export function formatAsset(amount: number, symbol: string, precision: number = 4): string {
@@ -82,8 +77,7 @@ export function formatAsset(amount: number, symbol: string, precision: number = 
 }
 
 export function assetToNumber(assetString: string): number {
-  const asset = parseAsset(assetString);
-  return asset.amount;
+  return parseAsset(assetString).amount;
 }
 
 // ============================================
@@ -94,44 +88,26 @@ export function calculateExchangeRate(config: XCheeseConfig | null): ExchangeRat
   if (!config) {
     return { rate: 1, cheesePerXCheese: 1, xcheesePerCheese: 1 };
   }
-  
   const cheeseBacking = assetToNumber(config.cheese_backing);
   const xcheeseSupply = assetToNumber(config.xcheese_supply);
-  
   if (xcheeseSupply === 0 || cheeseBacking === 0) {
     return { rate: 1, cheesePerXCheese: 1, xcheesePerCheese: 1 };
   }
-  
   const cheesePerXCheese = cheeseBacking / xcheeseSupply;
   const xcheesePerCheese = xcheeseSupply / cheeseBacking;
-  
-  return {
-    rate: cheesePerXCheese,
-    cheesePerXCheese,
-    xcheesePerCheese,
-  };
+  return { rate: cheesePerXCheese, cheesePerXCheese, xcheesePerCheese };
 }
 
-export function calculateXCheeseForCheese(
-  cheeseAmount: number,
-  config: XCheeseConfig | null
-): number {
+export function calculateXCheeseForCheese(cheeseAmount: number, config: XCheeseConfig | null): number {
   const rate = calculateExchangeRate(config);
-  
-  // Apply 1.5% deposit fee (1% backing + 0.5% burn)
   const feePercent = XCHEESE_CONFIG.depositFeePercent / 100;
   const amountAfterFee = cheeseAmount * (1 - feePercent);
-  
   return amountAfterFee * rate.xcheesePerCheese;
 }
 
-export function calculateCheeseForXCheese(
-  xcheeseAmount: number,
-  config: XCheeseConfig | null
-): number {
+export function calculateCheeseForXCheese(xcheeseAmount: number, config: XCheeseConfig | null): number {
   const rate = calculateExchangeRate(config);
   const fullValue = xcheeseAmount * rate.cheesePerXCheese;
-  // Apply 0.5% burn fee on redemption
   const burnFee = fullValue * (XCHEESE_CONFIG.redeemBurnFeePercent / 100);
   return fullValue - burnFee;
 }
@@ -140,145 +116,59 @@ export function calculateCheeseForXCheese(
 // TABLE FETCHERS
 // ============================================
 
-async function fetchWithTimeout(
-  url: string,
-  options: RequestInit,
-  timeoutMs: number = 5000
-): Promise<Response> {
+async function fetchWithTimeout(url: string, options: RequestInit, timeoutMs: number = 5000): Promise<Response> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
   try {
-    const response = await fetch(url, {
-      ...options,
-      signal: controller.signal,
-    });
-    return response;
+    return await fetch(url, { ...options, signal: controller.signal });
   } finally {
     clearTimeout(timeoutId);
   }
 }
 
-export async function fetchXCheeseConfig(): Promise<XCheeseConfig | null> {
-  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
-
-  for (const rpcUrl of endpoints) {
+async function fetchTableRows<T>(code: string, scope: string, table: string, limit: number = 1): Promise<T[]> {
+  for (const rpcUrl of XCHEESE_CONFIG.rpcEndpoints) {
     try {
       const response = await fetchWithTimeout(
         `${rpcUrl}/v1/chain/get_table_rows`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            code: XCHEESE_CONFIG.contractAccount,
-            scope: XCHEESE_CONFIG.contractAccount,
-            table: 'config',
-            limit: 1,
-            json: true,
-          }),
+          body: JSON.stringify({ code, scope, table, limit, json: true }),
         },
         5000
       );
-
       if (!response.ok) continue;
-
       const data = await response.json();
-
-      if (data.rows && data.rows.length > 0) {
-        return data.rows[0] as XCheeseConfig;
-      }
-      return null;
+      return data.rows || [];
     } catch (error) {
-      console.warn(`Failed to fetch xCHEESE config from ${rpcUrl}:`, error);
-      continue;
+      console.warn(`Failed to fetch ${table} from ${rpcUrl}:`, error);
     }
   }
+  console.error(`Failed to fetch ${table} from all endpoints`);
+  return [];
+}
 
-  console.error('Failed to fetch xCHEESE config from all endpoints');
-  return null;
+export async function fetchXCheeseConfig(): Promise<XCheeseConfig | null> {
+  const rows = await fetchTableRows<XCheeseConfig>(
+    XCHEESE_CONFIG.contractAccount, XCHEESE_CONFIG.contractAccount, 'config'
+  );
+  return rows.length > 0 ? rows[0] : null;
 }
 
 export async function fetchXCheeseBalance(account: string): Promise<number> {
-  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
-
-  for (const rpcUrl of endpoints) {
-    try {
-      const response = await fetchWithTimeout(
-        `${rpcUrl}/v1/chain/get_table_rows`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            code: XCHEESE_CONFIG.tokenContract,
-            scope: account,
-            table: 'accounts',
-            limit: 1,
-            json: true,
-          }),
-        },
-        5000
-      );
-
-      if (!response.ok) continue;
-
-      const data = await response.json();
-
-      if (data.rows && data.rows.length > 0) {
-        return assetToNumber(data.rows[0].balance);
-      }
-      return 0;
-    } catch (error) {
-      console.warn(`Failed to fetch xCHEESE balance from ${rpcUrl}:`, error);
-      continue;
-    }
-  }
-
-  console.error('Failed to fetch xCHEESE balance from all endpoints');
-  return 0;
+  const rows = await fetchTableRows<TokenBalance>(
+    XCHEESE_CONFIG.tokenContract, account, 'accounts'
+  );
+  return rows.length > 0 ? assetToNumber(rows[0].balance) : 0;
 }
 
 export async function fetchCheeseBalance(account: string): Promise<number> {
-  const endpoints = XCHEESE_CONFIG.rpcEndpoints;
-
-  for (const rpcUrl of endpoints) {
-    try {
-      const response = await fetchWithTimeout(
-        `${rpcUrl}/v1/chain/get_table_rows`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            code: XCHEESE_CONFIG.cheeseContract,
-            scope: account,
-            table: 'accounts',
-            limit: 10,
-            json: true,
-          }),
-        },
-        5000
-      );
-
-      if (!response.ok) continue;
-
-      const data = await response.json();
-
-      if (data.rows && data.rows.length > 0) {
-        const cheeseRow = data.rows.find((row: TokenBalance) =>
-          row.balance.includes('CHEESE')
-        );
-        if (cheeseRow) {
-          return assetToNumber(cheeseRow.balance);
-        }
-      }
-      return 0;
-    } catch (error) {
-      console.warn(`Failed to fetch CHEESE balance from ${rpcUrl}:`, error);
-      continue;
-    }
-  }
-
-  console.error('Failed to fetch CHEESE balance from all endpoints');
-  return 0;
+  const rows = await fetchTableRows<TokenBalance>(
+    XCHEESE_CONFIG.cheeseContract, account, 'accounts', 10
+  );
+  const cheeseRow = rows.find((row) => row.balance.includes('CHEESE'));
+  return cheeseRow ? assetToNumber(cheeseRow.balance) : 0;
 }
 
 // ============================================
@@ -292,10 +182,7 @@ export interface WaxAction {
   data: Record<string, unknown>;
 }
 
-export function buildStakeAction(
-  user: string,
-  cheeseAmount: number
-): WaxAction {
+export function buildStakeAction(user: string, cheeseAmount: number): WaxAction {
   return {
     account: XCHEESE_CONFIG.cheeseContract,
     name: 'transfer',
@@ -309,15 +196,7 @@ export function buildStakeAction(
   };
 }
 
-/**
- * Build action for instant redemption (xSOV-style, no cooldown)
- * User transfers xCHEESE to staking contract with memo "unstake"
- * 0.5% burn fee deducted from CHEESE payout
- */
-export function buildUnstakeAction(
-  user: string,
-  xcheeseAmount: number
-): WaxAction {
+export function buildUnstakeAction(user: string, xcheeseAmount: number): WaxAction {
   return {
     account: XCHEESE_CONFIG.tokenContract,
     name: 'transfer',
@@ -331,10 +210,6 @@ export function buildUnstakeAction(
   };
 }
 
-/**
- * Build action to claim WAX vote rewards and convert to CHEESE backing
- * Anyone can call — public action
- */
 export function buildClaimRewardsAction(user: string): WaxAction {
   return {
     account: XCHEESE_CONFIG.contractAccount,
