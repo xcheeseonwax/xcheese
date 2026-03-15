@@ -23,11 +23,27 @@ const XCheese = () => {
 
   const handleMint = async (amount: number) => {
     if (!session || !account) return;
+    
+    // Fetch fresh on-chain data before transaction (xSOV safety pattern)
+    const freshConfig = await fetchXCheeseConfig();
+    if (!freshConfig) {
+      toast({ title: 'Error', description: 'Could not fetch current exchange rate. Try again.', variant: 'destructive' });
+      return;
+    }
+    
+    const expectedOutput = calculateXCheeseForCheese(amount, freshConfig);
+    const confirmed = window.confirm(
+      `Deposit ${amount.toFixed(4)} CHEESE to receive ~${expectedOutput.toFixed(4)} xCHEESE.\n\n` +
+      `Fee: ${XCHEESE_CONFIG.depositFeePercent}% (${XCHEESE_CONFIG.depositBackingFeePercent}% to backing, ${XCHEESE_CONFIG.depositBurnFeePercent}% burned)\n\n` +
+      `Proceed?`
+    );
+    if (!confirmed) return;
+
     setIsMinting(true);
     try {
       const action = buildMintAction(account, amount);
       await session.transact({ actions: [action] });
-      toast({ title: 'Minted successfully', description: `${amount.toFixed(4)} CHEESE → xCHEESE` });
+      toast({ title: 'Minted successfully', description: `${amount.toFixed(4)} CHEESE → ~${expectedOutput.toFixed(4)} xCHEESE` });
       await refetch();
     } catch (error) {
       console.error('Mint failed:', error);
@@ -39,11 +55,27 @@ const XCheese = () => {
 
   const handleRedeem = async (amount: number) => {
     if (!session || !account) return;
+    
+    // Fetch fresh on-chain data before transaction (xSOV safety pattern)
+    const freshConfig = await fetchXCheeseConfig();
+    if (!freshConfig) {
+      toast({ title: 'Error', description: 'Could not fetch current exchange rate. Try again.', variant: 'destructive' });
+      return;
+    }
+    
+    const expectedOutput = calculateCheeseForXCheese(amount, freshConfig);
+    const confirmed = window.confirm(
+      `Redeem ${amount.toFixed(4)} xCHEESE to receive ~${expectedOutput.toFixed(4)} CHEESE.\n\n` +
+      `Fee: ${XCHEESE_CONFIG.redeemBurnFeePercent}% burn fee — instant redemption, no cooldown.\n\n` +
+      `Proceed?`
+    );
+    if (!confirmed) return;
+
     setIsRedeeming(true);
     try {
       const action = buildRedeemAction(account, amount);
       await session.transact({ actions: [action] });
-      toast({ title: 'Redeemed successfully', description: `${amount.toFixed(4)} xCHEESE redeemed (0.5% burn fee)` });
+      toast({ title: 'Redeemed successfully', description: `${amount.toFixed(4)} xCHEESE → ~${expectedOutput.toFixed(4)} CHEESE` });
       await refetch();
     } catch (error) {
       console.error('Redeem failed:', error);
