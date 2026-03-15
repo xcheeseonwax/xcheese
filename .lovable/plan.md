@@ -1,26 +1,27 @@
 
+# xCHEESE xSOV-Style Restructure — Completed
 
-# Update Token Contract Account Name + Max Supply + Fix Comment
+All changes implemented. The protocol now follows the xSOV model:
 
-## Changes needed across 5 files:
+- **100% liquid reserves** — no cheesecheese staking
+- **Instant redemption** — no 72h cooldown, no lockups
+- **1.5% deposit fee** (1% backing + 0.5% burned)
+- **0.5% redemption burn fee**
+- **Vote rewards** replace WaxDAO drip (claimrewards action — swap logic TBD)
 
-### 1. `contracts/xcheese/xcheese.hpp`
-- **Line 24**: Remove duplicate "14%" comment, keep only "5%"
-- **Line 54**: `"xcheestoken"_n` → `"xcheesetoken"_n`  (note: WAX account names are max 12 chars, `xcheesetoken` is exactly 12 ✓)
-- **Line 176**: `"xcheestoken::transfer"` → `"xcheesetoken::transfer"`
+## Files Changed
+- `contracts/xcheese/xcheese.hpp` — Rewritten (removed lockups/staking/emergency)
+- `contracts/xcheese/xcheese.cpp` — Rewritten (simplified deposit/redeem + claimrewards stub)
+- `src/lib/xcheese.ts` — Simplified (removed cooldown/instant-unstake/emergency types & helpers)
+- `src/hooks/useXCheeseStats.ts` — Simplified (removed emergency/liquid/staked state)
+- `src/components/xcheese/XCheeseStaking.tsx` — 2 tabs (Stake/Unstake), instant redemption
+- `src/components/xcheese/XCheeseStats.tsx` — Removed APY & Liquid Reserve stats
+- `src/components/xcheese/SimulationPopup.tsx` — Updated for fee-only model
+- `src/components/xcheese/ClaimRewards.tsx` — New (replaces ClaimDrip)
+- `src/pages/XCheese.tsx` — Simplified handlers & feature list
 
-### 2. `contracts/xcheese/xcheese.cpp`
-- **Line 21**: Update comment — change `xcheestoken` → `xcheesetoken` and max supply from `100000000000.0000` → `21000000.0000`
-
-### 3. `contracts/xcheestoken/Makefile`
-- **Line 4**: `CONTRACT = xcheestoken` → `CONTRACT = xcheesetoken`
-- **Line 35**: Update max supply from `100000000000.0000` → `21000000.0000` and account name
-
-### 4. `src/lib/xcheese.ts`
-- **Line 13**: `tokenContract: 'xcheestoken'` → `tokenContract: 'xcheesetoken'`
-
-### 5. `src/lib/tokenRegistry.ts`
-- **Line 25**: `contract: 'xcheesewaxxx'` → `contract: 'xcheesetoken'`
-
-All 5 files updated in parallel. No logic changes — just account name alignment and max supply correction.
-
+## Files Deleted
+- `src/hooks/useXCheesePendingUnstakes.ts`
+- `src/components/xcheese/EmergencyStatus.tsx`
+- `src/components/xcheese/PendingUnstakes.tsx`
+- `src/components/xcheese/ClaimDrip.tsx`
