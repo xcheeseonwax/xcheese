@@ -76,7 +76,7 @@ const About = () => {
             <Card className="bg-background border-border/50 overflow-hidden relative">
               <CardContent className="p-8">
                 <h2 className="font-display text-2xl font-bold mb-3">
-                  Exchange Rate Mechanics
+                  Conversion Rate Mechanics
                 </h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The exchange rate between xCHEESE and CHEESE is determined by
