@@ -114,7 +114,7 @@ export function calculateExchangeRate(config: XCheeseConfig | null): ExchangeRat
 
 export function calculateXCheeseForCheese(cheeseAmount: number, config: XCheeseConfig | null): number {
   const rate = calculateExchangeRate(config);
-  const feePercent = XCHEESE_CONFIG.depositFeePercent / 100;
+  const feePercent = (XCHEESE_CONFIG.depositBackingFeePercent + XCHEESE_CONFIG.depositNullFeePercent) / 100;
   const amountAfterFee = cheeseAmount * (1 - feePercent);
   return amountAfterFee * rate.xcheesePerCheese;
 }
