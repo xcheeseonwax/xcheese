@@ -1,42 +1,36 @@
 
-# xCHEESE xSOV-Style — Completed
 
-## Architecture
+# Rename "burn" → "null" (CHEESE) and "retire" (xCHEESE)
 
-- **100% liquid reserves** — no cheesecheese staking
-- **Instant redemption** — no 72h cooldown, no lockups
-- **1.5% deposit fee** (1% backing + 0.5% burned)
-- **0.5% redemption burn fee**
-- **Vote rewards** via `claimrewards` → `claimgbmvote` → Alcor swap → auto-compound
+## Changes
 
-## Security Fixes Applied
+### Smart Contract
 
-### Input Sanitization & Precision
-- `sanitizeAmount()` validates: positive, finite, ≤ 21M, truncates to 4 decimals
-- Applied in `buildMintAction` and `buildRedeemAction` before formatting
-- `formatAsset` uses `Math.floor` truncation before `toFixed` to prevent floating-point over-rounding
-- Number inputs have `min="0"` and `step="0.0001"` HTML attributes
+**`contracts/xcheese/xcheese.hpp`**
+- Comments: "burn" → "null" for CHEESE references
+- Rename `DEPOSIT_BURN_FEE_BPS` → `DEPOSIT_NULL_FEE_BPS`
+- Rename `REDEEM_BURN_FEE_BPS` → `REDEEM_NULL_FEE_BPS`
+- `BURN_ACCOUNT` → `NULL_ACCOUNT`
 
-### Input Clear on Success Only
-- `onMint`/`onRedeem` now return `Promise<boolean>`
-- Staking component only clears input fields when the transaction succeeds
-- Prevents user confusion from premature field clearing
+**`contracts/xcheese/xcheese.cpp`**
+- All comments: CHEESE "burn" → "null", xCHEESE "burn" → "retire"
+- Variable names: `burn_fee` → `null_fee`, `burn_amount` → `null_amount`, `burn_fee_amount` → `null_fee_amount`
+- Memo strings: `"xCHEESE deposit burn"` → `"xCHEESE deposit null"`, `"xCHEESE redemption burn fee"` → `"xCHEESE redemption null fee"`, `"xCHEESE redeem burn"` → `"xCHEESE redeem retire"`
 
-### MAX Button Fix
-- Removed incorrect `/1.015` fee adjustment — contract deducts fee internally
-- MAX now sends full balance truncated to 4 decimals
+### Frontend
 
-### Amount Validation
-- `handleMint`/`handleRedeem` in XCheese.tsx validate via `sanitizeAmount` before any transaction
-- Shows toast error for invalid amounts
+**`src/lib/xcheese.ts`**
+- `depositBurnFeePercent` → `depositNullFeePercent`
+- `redeemBurnFeePercent` → `redeemNullFeePercent`
+- `burnFee` variable → `nullFee`
 
-## Vote Reward Cooldown Timer
-- `claimrewards` has a natural 24h cooldown via `eosio::claimgbmvote` (not a security issue)
-- Frontend fetches `last_claim_time` from `eosio::voters` table (cheese.null pattern)
-- `useClaimCooldown` hook provides 1-second countdown timer
-- ClaimRewards component shows "Next claim in: Xh Xm Xs" or "Ready!"
-- Button disabled when cooldown is active
+**`src/pages/XCheese.tsx`**
+- Confirmation dialogs: "burned" → "nulled"
+- Key Features list: "burned" → "nulled", "burn fee" → "null fee"
 
-## Known Contract-Level Issue
-- Alcor swap in `swap_wax_to_cheese` has hardcoded `0.0000 CHEESE` minimum output (no slippage protection)
-- Requires contract update to add minimum output calculation based on price floor
+**`src/components/xcheese/XCheeseStaking.tsx`**
+- Fee descriptions: "burned" → "nulled", "burn fee" → "null fee"
+
+**`src/pages/About.tsx`**
+- "burn fee" → "null fee", "burn" → "nulled"
+
