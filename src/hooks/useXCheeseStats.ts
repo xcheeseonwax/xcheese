@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   XCheeseConfig,
   fetchXCheeseConfig,
-  calculateExchangeRate,
+  calculateConversionRate,
   assetToNumber,
 } from '@/lib/xcheese';
 
