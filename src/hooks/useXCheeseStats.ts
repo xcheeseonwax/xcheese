@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   XCheeseConfig,
   fetchXCheeseConfig,
-  calculateExchangeRate,
+  calculateConversionRate,
   assetToNumber,
 } from '@/lib/xcheese';
 
@@ -10,7 +10,7 @@ export interface XCheeseStats {
   config: XCheeseConfig | null;
   
   // Computed values
-  exchangeRate: number;
+  conversionRate: number;
   cheesePerXCheese: number;
   xcheesePerCheese: number;
   
@@ -49,14 +49,14 @@ export function useXCheeseStats(refreshInterval: number = 30000): XCheeseStats {
     return () => clearInterval(interval);
   }, [fetchConfig, refreshInterval]);
 
-  const rate = calculateExchangeRate(config);
+  const rate = calculateConversionRate(config);
   
   const totalBacking = config ? assetToNumber(config.cheese_backing) : 0;
   const totalSupply = config ? assetToNumber(config.xcheese_supply) : 0;
 
   return {
     config,
-    exchangeRate: rate.rate,
+    conversionRate: rate.rate,
     cheesePerXCheese: rate.cheesePerXCheese,
     xcheesePerCheese: rate.xcheesePerCheese,
     totalBacking,

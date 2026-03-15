@@ -69,17 +69,17 @@ const About = () => {
         </div>
       </section>
 
-      {/* Exchange Rate Mechanics */}
+      {/* Conversion Rate Mechanics */}
       <section className="py-16 bg-gradient-card border-y border-border/50">
         <div className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto">
             <Card className="bg-background border-border/50 overflow-hidden relative">
               <CardContent className="p-8">
                 <h2 className="font-display text-2xl font-bold mb-3">
-                  Exchange Rate Mechanics
+                  Conversion Rate Mechanics
                 </h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The exchange rate between xCHEESE and CHEESE is determined by
+                  The conversion rate between xCHEESE and CHEESE is determined by
                   the ratio of CHEESE in the backing pool to total xCHEESE in
                   circulation. As protocol fees are processed, this ratio may
                   change.
@@ -131,7 +131,7 @@ const About = () => {
                   },
                   {
                     step: "4",
-                    text: "Approve the transaction in your wallet and you'll receive xCHEESE tokens based on the current exchange rate",
+                    text: "Approve the transaction in your wallet and you'll receive xCHEESE tokens based on the current conversion rate",
                   },
                 ].map((item) => (
                   <div key={item.step} className="flex gap-4 items-start">
@@ -171,7 +171,7 @@ const About = () => {
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
-                      Full value at current exchange rate minus null fee
+                      Full value at current conversion rate minus null fee
                     </li>
                   </ul>
                 </CardContent>
@@ -302,7 +302,7 @@ const About = () => {
                 {
                   icon: Clock,
                   title: "100% Reserve",
-                  desc: "All CHEESE backing is held liquid in the contract. Instant redemption at the current exchange rate.",
+                  desc: "All CHEESE backing is held liquid in the contract. Instant redemption at the current conversion rate.",
                 },
               ].map((item) => (
                 <Card key={item.title} className="bg-gradient-card border-border/50">

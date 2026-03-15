@@ -51,7 +51,7 @@ export interface Asset {
   precision: number;
 }
 
-export interface ExchangeRate {
+export interface ConversionRate {
   rate: number;
   cheesePerXCheese: number;
   xcheesePerCheese: number;
@@ -95,10 +95,10 @@ export function sanitizeAmount(amount: number): number {
 }
 
 // ============================================
-// EXCHANGE RATE CALCULATIONS
+// CONVERSION RATE
 // ============================================
 
-export function calculateExchangeRate(config: XCheeseConfig | null): ExchangeRate {
+export function calculateConversionRate(config: XCheeseConfig | null): ConversionRate {
   if (!config) {
     return { rate: 1, cheesePerXCheese: 1, xcheesePerCheese: 1 };
   }
@@ -113,14 +113,14 @@ export function calculateExchangeRate(config: XCheeseConfig | null): ExchangeRat
 }
 
 export function calculateXCheeseForCheese(cheeseAmount: number, config: XCheeseConfig | null): number {
-  const rate = calculateExchangeRate(config);
+  const rate = calculateConversionRate(config);
   const feePercent = (XCHEESE_CONFIG.depositBackingFeePercent + XCHEESE_CONFIG.depositNullFeePercent) / 100;
   const amountAfterFee = cheeseAmount * (1 - feePercent);
   return amountAfterFee * rate.xcheesePerCheese;
 }
 
 export function calculateCheeseForXCheese(xcheeseAmount: number, config: XCheeseConfig | null): number {
-  const rate = calculateExchangeRate(config);
+  const rate = calculateConversionRate(config);
   const fullValue = xcheeseAmount * rate.cheesePerXCheese;
   const nullFee = fullValue * (XCHEESE_CONFIG.redeemNullFeePercent / 100);
   return fullValue - nullFee;

@@ -31,7 +31,7 @@ const XCheese = () => {
 
     const freshConfig = await fetchXCheeseConfig();
     if (!freshConfig) {
-      toast({ title: 'Error', description: 'Could not fetch current exchange rate. Try again.', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Could not fetch current conversion rate. Try again.', variant: 'destructive' });
       return false;
     }
     
@@ -70,7 +70,7 @@ const XCheese = () => {
 
     const freshConfig = await fetchXCheeseConfig();
     if (!freshConfig) {
-      toast({ title: 'Error', description: 'Could not fetch current exchange rate. Try again.', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Could not fetch current conversion rate. Try again.', variant: 'destructive' });
       return false;
     }
     

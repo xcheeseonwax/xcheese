@@ -13,7 +13,7 @@ export function XCheeseStats() {
         {/* Exchange Rate */}
         <div className="text-center space-y-2">
           <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-            Exchange Rate
+            Conversion Rate
           </h3>
           {stats.isLoading ? (
             <Skeleton className="h-10 w-56 mx-auto bg-muted" />

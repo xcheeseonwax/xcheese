@@ -1,27 +1,42 @@
 
+# xCHEESE xSOV-Style — Completed
 
-# Rename "Exchange Rate" → "Conversion Rate"
+## Architecture
 
-Consistent with the user's choice: **Conversion Rate** for the ratio, **Mint** for depositing (already used), **Redeem** for withdrawing (already used).
+- **100% liquid reserves** — no cheesecheese staking
+- **Instant redemption** — no 72h cooldown, no lockups
+- **1.5% deposit fee** (1% backing + 0.5% burned)
+- **0.1% redemption null fee**
+- **Vote rewards** via `claimrewards` → `claimgbmvote` → Alcor swap → auto-compound
 
-## Files to Update
+## Security Fixes Applied
 
-### `src/lib/xcheese.ts`
-- `ExchangeRate` interface → `ConversionRate`
-- `calculateExchangeRate()` → `calculateConversionRate()`
-- Section comment: `EXCHANGE RATE CALCULATIONS` → `CONVERSION RATE`
+### Input Sanitization & Precision
+- `sanitizeAmount()` validates: positive, finite, ≤ 21M, truncates to 4 decimals
+- Applied in `buildMintAction` and `buildRedeemAction` before formatting
+- `formatAsset` uses `Math.floor` truncation before `toFixed` to prevent floating-point over-rounding
+- Number inputs have `min="0"` and `step="0.0001"` HTML attributes
 
-### `src/hooks/useXCheeseStats.ts`
-- Import rename: `calculateExchangeRate` → `calculateConversionRate`, `ExchangeRate` if imported
-- `exchangeRate` property → `conversionRate`
+### Input Clear on Success Only
+- `onMint`/`onRedeem` now return `Promise<boolean>`
+- Staking component only clears input fields when the transaction succeeds
+- Prevents user confusion from premature field clearing
 
-### `src/components/xcheese/XCheeseStats.tsx`
-- Heading: "Exchange Rate" → "Conversion Rate"
+### MAX Button Fix
+- Removed incorrect `/1.015` fee adjustment — contract deducts fee internally
+- MAX now sends full balance truncated to 4 decimals
 
-### `src/pages/XCheese.tsx`
-- Toast messages: "exchange rate" → "conversion rate"
+### Amount Validation
+- `handleMint`/`handleRedeem` in XCheese.tsx validate via `sanitizeAmount` before any transaction
+- Shows toast error for invalid amounts
 
-### `src/pages/About.tsx`
-- Section title: "Exchange Rate Mechanics" → "Conversion Rate Mechanics"
-- Body text: all "exchange rate" → "conversion rate" (5 occurrences)
+## Vote Reward Cooldown Timer
+- `claimrewards` has a natural 24h cooldown via `eosio::claimgbmvote` (not a security issue)
+- Frontend fetches `last_claim_time` from `eosio::voters` table (cheese.null pattern)
+- `useClaimCooldown` hook provides 1-second countdown timer
+- ClaimRewards component shows "Next claim in: Xh Xm Xs" or "Ready!"
+- Button disabled when cooldown is active
 
+## Known Contract-Level Issue
+- Alcor swap in `swap_wax_to_cheese` has hardcoded `0.0000 CHEESE` minimum output (no slippage protection)
+- Requires contract update to add minimum output calculation based on price floor
