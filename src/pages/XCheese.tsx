@@ -143,7 +143,7 @@ const XCheese = () => {
           <ul className="space-y-2 text-xs text-muted-foreground">
             <li className="flex items-start gap-2">
               <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-              <span>1.5% entry fee (1% backing + 0.5% burned) — boosts rate for holders</span>
+              <span>1.5% entry fee (1% backing + 0.5% nulled) — boosts rate for holders</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
