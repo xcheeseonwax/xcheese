@@ -15,8 +15,7 @@ export const Footer = () => {
               </span>
             </Link>
             <p className="text-muted-foreground max-w-sm mb-6">
-              The premier liquid staking protocol on WAX. Stake CHEESE, earn yield automatically 
-              with triple yield sources and auto-compounding.
+              The governance token of CheeseDAO on the WAX blockchain. Mint xCHEESE by depositing CHEESE — redeem anytime.
             </p>
             <div className="flex gap-4">
               <a 
@@ -46,7 +45,7 @@ export const Footer = () => {
             <ul className="space-y-3">
               <li>
                 <Link to="/xcheese" className="text-muted-foreground hover:text-primary transition-colors">
-                  Stake xCHEESE
+                  Mint xCHEESE
                 </Link>
               </li>
               <li>

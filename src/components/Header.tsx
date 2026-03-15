@@ -16,7 +16,7 @@ export const Header = () => {
               x<span className="text-gradient-cheese">CHEESE</span>
             </span>
             <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">
-              Liquid Staking
+              Governance Token
             </span>
           </div>
         </Link>
