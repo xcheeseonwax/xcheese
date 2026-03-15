@@ -197,6 +197,8 @@ export interface WaxAction {
 }
 
 export function buildMintAction(user: string, cheeseAmount: number): WaxAction {
+  const safe = sanitizeAmount(cheeseAmount);
+  if (safe === 0) throw new Error('Invalid mint amount');
   return {
     account: XCHEESE_CONFIG.cheeseContract,
     name: 'transfer',
@@ -204,13 +206,15 @@ export function buildMintAction(user: string, cheeseAmount: number): WaxAction {
     data: {
       from: user,
       to: XCHEESE_CONFIG.contractAccount,
-      quantity: formatAsset(cheeseAmount, 'CHEESE', 4),
+      quantity: formatAsset(safe, 'CHEESE', 4),
       memo: 'mint',
     },
   };
 }
 
 export function buildRedeemAction(user: string, xcheeseAmount: number): WaxAction {
+  const safe = sanitizeAmount(xcheeseAmount);
+  if (safe === 0) throw new Error('Invalid redeem amount');
   return {
     account: XCHEESE_CONFIG.tokenContract,
     name: 'transfer',
@@ -218,7 +222,7 @@ export function buildRedeemAction(user: string, xcheeseAmount: number): WaxActio
     data: {
       from: user,
       to: XCHEESE_CONFIG.contractAccount,
-      quantity: formatAsset(xcheeseAmount, 'XCHEESE', 4),
+      quantity: formatAsset(safe, 'XCHEESE', 4),
       memo: 'redeem',
     },
   };
