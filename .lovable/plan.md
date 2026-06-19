@@ -1,42 +1,44 @@
+# Fee Update: Entry 1% backing only, Redemption 0.5% null
 
-# xCHEESE xSOV-Style — Completed
+## New fee structure
+- **Entry (mint)**: 1.0% total → all to backing. No null portion.
+- **Redemption**: 0.5% null fee (up from 0.1%).
 
-## Architecture
+## Smart Contract
 
-- **100% liquid reserves** — no cheesecheese staking
-- **Instant redemption** — no 72h cooldown, no lockups
-- **1.5% deposit fee** (1% backing + 0.5% burned)
-- **0.1% redemption null fee**
-- **Vote rewards** via `claimrewards` → `claimgbmvote` → Alcor swap → auto-compound
+### `contracts/xcheese/xcheese.hpp`
+- Remove `DEPOSIT_NULL_FEE_BPS` (50).
+- `DEPOSIT_BACKING_FEE_BPS`: 100 (unchanged).
+- `DEPOSIT_TOTAL_FEE_BPS`: 150 → 100.
+- `REDEEM_NULL_FEE_BPS`: 10 → 50 (0.5%).
+- Update header comments ("1.5% total (1% backing + 0.5% null)" → "1.0% to backing"; "0.1% nulled" → "0.5% nulled").
 
-## Security Fixes Applied
+### `contracts/xcheese/xcheese.cpp`
+- Remove the inline null-transfer on deposit (the 0.5% to `eosio.null`).
+- Recalculate deposit math using single 1% backing fee.
+- Update redemption null transfer to use new 50 bps.
+- Update any comments / memos referencing old percentages.
 
-### Input Sanitization & Precision
-- `sanitizeAmount()` validates: positive, finite, ≤ 21M, truncates to 4 decimals
-- Applied in `buildMintAction` and `buildRedeemAction` before formatting
-- `formatAsset` uses `Math.floor` truncation before `toFixed` to prevent floating-point over-rounding
-- Number inputs have `min="0"` and `step="0.0001"` HTML attributes
+## Frontend
 
-### Input Clear on Success Only
-- `onMint`/`onRedeem` now return `Promise<boolean>`
-- Staking component only clears input fields when the transaction succeeds
-- Prevents user confusion from premature field clearing
+### `src/lib/xcheese.ts` (`XCHEESE_CONFIG`)
+- `depositFeePercent`: 1.5 → 1.0
+- `depositBackingFeePercent`: 1.0 (unchanged)
+- Remove `depositNullFeePercent` (or set to 0 — will remove to keep config clean; update all usages).
+- `redeemNullFeePercent`: 0.1 → 0.5
+- `calculateXCheeseForCheese`: fee calc becomes just `depositBackingFeePercent / 100`.
 
-### MAX Button Fix
-- Removed incorrect `/1.015` fee adjustment — contract deducts fee internally
-- MAX now sends full balance truncated to 4 decimals
+### `src/pages/XCheese.tsx`
+- Mint confirm dialog: remove backing/null split line, show single "1% fee to backing".
+- Key Features list:
+  - "1.5% entry fee (1% backing + 0.5% nulled)..." → "1% entry fee to backing — boosts rate for holders"
+  - "0.1% null fee on redemption" → "0.5% null fee on redemption"
 
-### Amount Validation
-- `handleMint`/`handleRedeem` in XCheese.tsx validate via `sanitizeAmount` before any transaction
-- Shows toast error for invalid amounts
+### `src/components/xcheese/XCheeseStaking.tsx`
+- Fee descriptions for mint and redeem updated to match new values.
 
-## Vote Reward Cooldown Timer
-- `claimrewards` has a natural 24h cooldown via `eosio::claimgbmvote` (not a security issue)
-- Frontend fetches `last_claim_time` from `eosio::voters` table (cheese.null pattern)
-- `useClaimCooldown` hook provides 1-second countdown timer
-- ClaimRewards component shows "Next claim in: Xh Xm Xs" or "Ready!"
-- Button disabled when cooldown is active
+### `src/pages/About.tsx`
+- All references to 1.5%, 1% backing + 0.5% null, and 0.1% redeem fee updated to 1% backing-only entry and 0.5% redeem null fee.
 
-## Known Contract-Level Issue
-- Alcor swap in `swap_wax_to_cheese` has hardcoded `0.0000 CHEESE` minimum output (no slippage protection)
-- Requires contract update to add minimum output calculation based on price floor
+## Out of scope
+No changes to conversion-rate logic, claimrewards, or UI structure — values and copy only.

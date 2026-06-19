@@ -53,37 +53,23 @@ namespace xcheese {
             check(quantity.amount >= MIN_DEPOSIT_AMOUNT, 
                   "Minimum deposit is 1.0000 CHEESE");
             
-            // Calculate 1.5% deposit fee (1% backing + 0.5% null)
-            int64_t total_fee = (quantity.amount * DEPOSIT_TOTAL_FEE_BPS) / 10000;
-            int64_t null_fee = (quantity.amount * DEPOSIT_NULL_FEE_BPS) / 10000;
-            int64_t backing_fee = total_fee - null_fee;
-            int64_t user_amount = quantity.amount - total_fee;
+            // Calculate 1.0% deposit fee (all to backing)
+            int64_t backing_fee = (quantity.amount * DEPOSIT_BACKING_FEE_BPS) / 10000;
+            int64_t user_amount = quantity.amount - backing_fee;
             
             asset user_deposit = asset(user_amount, CHEESE_SYMBOL);
             
-            // Calculate xCHEESE to mint for user's 98.5% portion
+            // Calculate xCHEESE to mint for user's 99% portion
             asset xcheese_to_mint = calculate_xcheese_for_cheese(user_deposit, cfg);
             check(xcheese_to_mint.amount > 0, "Output too small after fees");
             
-            // All CHEESE stays liquid (100% reserve)
+            // All CHEESE stays liquid (100% reserve); fee boosts backing ratio
             cfg.cheese_backing += asset(user_amount + backing_fee, CHEESE_SYMBOL);
             cfg.xcheese_supply += xcheese_to_mint;
             
             config.set(cfg, get_self());
             
             issue_xcheese(from, xcheese_to_mint);
-            
-            // Null 0.5% fee
-            if (null_fee > 0) {
-                asset null_amount = asset(null_fee, CHEESE_SYMBOL);
-                action(
-                    permission_level{get_self(), "active"_n},
-                    CHEESE_CONTRACT,
-                    "transfer"_n,
-                    std::make_tuple(get_self(), NULL_ACCOUNT, null_amount,
-                                    string("xCHEESE deposit null"))
-                ).send();
-            }
         } else {
             // External donation — increases backing for all holders
             // This handles CHEESE arriving from Alcor swaps (vote rewards)
@@ -113,7 +99,7 @@ namespace xcheese {
         asset full_cheese_value = calculate_cheese_for_xcheese(quantity, cfg);
         check(full_cheese_value.amount > 0, "Withdrawal amount too small");
         
-        // 0.1% null fee on redemption
+        // 0.5% null fee on redemption
         int64_t null_fee_amount = (full_cheese_value.amount * REDEEM_NULL_FEE_BPS) / 10000;
         int64_t user_receives = full_cheese_value.amount - null_fee_amount;
         
@@ -136,7 +122,7 @@ namespace xcheese {
                           string("xCHEESE redemption"))
         ).send();
         
-        // Null 0.1% fee
+        // Null 0.5% fee
         if (null_fee_amount > 0) {
             asset null_amount = asset(null_fee_amount, CHEESE_SYMBOL);
             action(

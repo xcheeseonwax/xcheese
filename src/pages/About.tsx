@@ -88,9 +88,9 @@ const About = () => {
                   <p className="text-sm text-muted-foreground">
                     <strong className="text-foreground">Example:</strong> You
                     deposit 100 CHEESE when the ratio is 1 xCHEESE = 1.5 CHEESE.
-                    You receive ~65.68 xCHEESE (after the 1.5% deposit fee). If
+                    You receive ~66.00 xCHEESE (after the 1% deposit fee). If
                     the ratio later updates to 1 xCHEESE = 2.0 CHEESE, your
-                    65.68 xCHEESE would be redeemable for ~131.36 CHEESE based on
+                    66.00 xCHEESE would be redeemable for ~132.00 CHEESE based on
                     the updated ratio.
                   </p>
                 </div>
@@ -127,7 +127,7 @@ const About = () => {
                   },
                   {
                     step: "3",
-                    text: "A 1.5% deposit fee is applied — 1.0% flows to the backing pool and 0.5% is permanently nulled",
+                    text: "A 1% deposit fee is applied — it flows entirely to the backing pool, boosting the conversion rate for all holders",
                   },
                   {
                     step: "4",
@@ -167,7 +167,7 @@ const About = () => {
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
-                      0.1% null fee (sent to eosio.null)
+                      0.5% null fee (sent to eosio.null)
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
@@ -258,13 +258,13 @@ const About = () => {
                   <tbody className="text-muted-foreground">
                     <tr className="border-b border-border/30">
                       <td className="p-4 font-medium text-foreground">Deposit (mint)</td>
-                      <td className="p-4">1.5% total</td>
-                      <td className="p-4">1.0% → backing pool, 0.5% → nulled</td>
+                      <td className="p-4">1.0% total</td>
+                      <td className="p-4">1.0% → backing pool</td>
                     </tr>
                     <tr>
                       <td className="p-4 font-medium text-foreground">Redeem</td>
-                      <td className="p-4">0.1% null</td>
-                      <td className="p-4">0.1% → nulled (eosio.null)</td>
+                      <td className="p-4">0.5% null</td>
+                      <td className="p-4">0.5% → nulled (eosio.null)</td>
                     </tr>
                   </tbody>
                 </table>
