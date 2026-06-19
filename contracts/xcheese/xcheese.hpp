@@ -14,13 +14,12 @@ namespace xcheese {
     // CONSTANTS
     // ============================================
     
-    // Deposit fee: 1.5% total (1% backing + 0.5% null)
+    // Deposit fee: 1.0% to backing pool
     static constexpr uint16_t DEPOSIT_BACKING_FEE_BPS = 100;  // 1.0%
-    static constexpr uint16_t DEPOSIT_NULL_FEE_BPS = 50;      // 0.5%
-    static constexpr uint16_t DEPOSIT_TOTAL_FEE_BPS = 150;    // 1.5%
+    static constexpr uint16_t DEPOSIT_TOTAL_FEE_BPS = 100;    // 1.0%
     
-    // Redemption null fee: 0.1% nulled to eosio.null
-    static constexpr uint16_t REDEEM_NULL_FEE_BPS = 10;       // 0.1%
+    // Redemption null fee: 0.5% nulled to eosio.null
+    static constexpr uint16_t REDEEM_NULL_FEE_BPS = 50;       // 0.5%
     
     // Token symbols
     static constexpr symbol CHEESE_SYMBOL = symbol("CHEESE", 4);

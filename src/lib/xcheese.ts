@@ -13,10 +13,9 @@ export const XCHEESE_CONFIG = {
   alcorPoolId: 1252,
 
   // Fees
-  depositFeePercent: 1.5,
+  depositFeePercent: 1.0,
   depositBackingFeePercent: 1.0,
-  depositNullFeePercent: 0.5,
-  redeemNullFeePercent: 0.1,
+  redeemNullFeePercent: 0.5,
 
   // Minimums
   minDeposit: 1.0,
@@ -114,7 +113,7 @@ export function calculateConversionRate(config: XCheeseConfig | null): Conversio
 
 export function calculateXCheeseForCheese(cheeseAmount: number, config: XCheeseConfig | null): number {
   const rate = calculateConversionRate(config);
-  const feePercent = (XCHEESE_CONFIG.depositBackingFeePercent + XCHEESE_CONFIG.depositNullFeePercent) / 100;
+  const feePercent = XCHEESE_CONFIG.depositBackingFeePercent / 100;
   const amountAfterFee = cheeseAmount * (1 - feePercent);
   return amountAfterFee * rate.xcheesePerCheese;
 }
