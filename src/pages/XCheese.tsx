@@ -146,15 +146,11 @@ const XCheese = () => {
             <ul className="space-y-2 text-xs text-muted-foreground">
               <li className="flex items-start gap-2">
                 <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-                <span>1% entry fee to backing — boosts rate for holders</span>
+                <span>1.5% mint fee — 1% to backing (boosts rate), 0.5% nulled (deflationary)</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-                <span>0.5% null fee on redemption — deflationary</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-                <span>Instant redemption — no lockups or cooldowns</span>
+                <span>Zero redeem fee — instant, no cooldown</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />

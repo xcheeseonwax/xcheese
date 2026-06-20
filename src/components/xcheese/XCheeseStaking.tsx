@@ -131,7 +131,7 @@ export function XCheeseStaking({
               </div>
               {mintAmountNum > 0 && (
                 <p className="text-[10px] text-muted-foreground text-center">
-                  1% fee — boosts backing for all holders
+                  1.5% fee — 1% to backing, 0.5% nulled
                 </p>
               )}
               {showMintMinWarning && (
@@ -216,7 +216,7 @@ export function XCheeseStaking({
               </div>
               {redeemAmountNum > 0 && (
                 <p className="text-[10px] text-muted-foreground text-center">
-                  0.5% null fee — instant redemption, no cooldown
+                  Instant — no fee, no cooldown
                 </p>
               )}
               {showRedeemMinWarning && (
