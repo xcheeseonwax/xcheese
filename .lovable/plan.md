@@ -1,44 +1,71 @@
-# Fee Update: Entry 1% backing only, Redemption 0.5% null
+## Goal
 
-## New fee structure
-- **Entry (mint)**: 1.0% total → all to backing. No null portion.
-- **Redemption**: 0.5% null fee (up from 0.1%).
+Add a horizontal strip across the bottom of the xCHEESE page showing lifetime CHEESE sent to `xcheeseliqst` by each known cheese dapp.
 
-## Smart Contract
+## Tracked sources
 
-### `contracts/xcheese/xcheese.hpp`
-- Remove `DEPOSIT_NULL_FEE_BPS` (50).
-- `DEPOSIT_BACKING_FEE_BPS`: 100 (unchanged).
-- `DEPOSIT_TOTAL_FEE_BPS`: 150 → 100.
-- `REDEEM_NULL_FEE_BPS`: 10 → 50 (0.5%).
-- Update header comments ("1.5% total (1% backing + 0.5% null)" → "1.0% to backing"; "0.1% nulled" → "0.5% nulled").
+| Sending account | Displayed as |
+|---|---|
+| `cheeseburner` | CHEESENull |
+| `cheesenftwax` | CHEESEDrop |
+| `cheesebannad` | CHEESEAds |
+| `cheesefeefee` | cheesefarm |
 
-### `contracts/xcheese/xcheese.cpp`
-- Remove the inline null-transfer on deposit (the 0.5% to `eosio.null`).
-- Recalculate deposit math using single 1% backing fee.
-- Update redemption null transfer to use new 50 bps.
-- Update any comments / memos referencing old percentages.
+Hardcoded in a small registry for easy extension.
 
-## Frontend
+## Data source
 
-### `src/lib/xcheese.ts` (`XCHEESE_CONFIG`)
-- `depositFeePercent`: 1.5 → 1.0
-- `depositBackingFeePercent`: 1.0 (unchanged)
-- Remove `depositNullFeePercent` (or set to 0 — will remove to keep config clean; update all usages).
-- `redeemNullFeePercent`: 0.1 → 0.5
-- `calculateXCheeseForCheese`: fee calc becomes just `depositBackingFeePercent / 100`.
+WAX RPC has no transfer history, so we use Hyperion v2 with a fallback list (same 5s `AbortController` pattern already used for RPC):
 
-### `src/pages/XCheese.tsx`
-- Mint confirm dialog: remove backing/null split line, show single "1% fee to backing".
-- Key Features list:
-  - "1.5% entry fee (1% backing + 0.5% nulled)..." → "1% entry fee to backing — boosts rate for holders"
-  - "0.1% null fee on redemption" → "0.5% null fee on redemption"
+```
+GET {hyperion}/v2/history/get_actions
+  ?account=xcheeseliqst
+  &act.name=transfer
+  &act.account=cheeseburger
+  &transfer.from=<dapp account>
+  &transfer.to=xcheeseliqst
+  &transfer.symbol=CHEESE
+  &limit=1000
+```
 
-### `src/components/xcheese/XCheeseStaking.tsx`
-- Fee descriptions for mint and redeem updated to match new values.
+Sum `act.data.quantity` across all returned actions. Endpoint fallback order:
 
-### `src/pages/About.tsx`
-- All references to 1.5%, 1% backing + 0.5% null, and 0.1% redeem fee updated to 1% backing-only entry and 0.5% redeem null fee.
+```
+https://wax.eosrio.io
+https://wax.eu.eosamsterdam.net
+https://api.waxsweden.org
+https://wax.hivebp.io
+```
+
+Per-dapp failures show `—`, not `0`, and don't block sibling rows. Results cached in React state; manual refresh button re-fetches.
+
+## UI — horizontal strip
+
+New component rendered at the bottom of `src/pages/XCheese.tsx`, full-width inside the page's max-width column, as a single row of equally-sized tiles. Wraps to two rows on narrow screens.
+
+```text
+┌──────────────────────────────────────────────────────────────────────┐
+│  PROTOCOL CONTRIBUTIONS                                          ⟳   │
+│  ┌──────────┬──────────┬──────────┬──────────┐                       │
+│  │CHEESENull│CHEESEDrop│CHEESEAds │cheesefarm│                       │
+│  │  9,800   │   300    │   100    │    34    │                       │
+│  │  CHEESE  │  CHEESE  │  CHEESE  │  CHEESE  │                       │
+│  └──────────┴──────────┴──────────┴──────────┘                       │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+- Container card matches existing card style (`bg-card/80 backdrop-blur border-primary/20`).
+- Tiles: `grid grid-cols-2 sm:grid-cols-4 gap-3`, each a small inner card with dapp name (small, muted-gold), amount (bold, `text-cheese`), and `CHEESE` label.
+- Page wrapper relaxed from `max-w-md` to allow the strip to breathe (`max-w-2xl`) so 4 tiles fit horizontally on desktop while the existing stacked cards remain centered above.
+- Skeleton tiles while loading; `—` per tile on failure.
+
+## Files
+
+- **new** `src/lib/cheeseDappContributors.ts` — registry + Hyperion endpoint list + `fetchContributionTotal(account)` helper.
+- **new** `src/hooks/useProtocolContributions.ts` — parallel fetch, returns `{ totals, isLoading, error, refetch }`.
+- **new** `src/components/xcheese/ProtocolContributions.tsx` — horizontal tile strip.
+- **edit** `src/pages/XCheese.tsx` — widen column to `max-w-2xl`, render `<ProtocolContributions />` as the last block.
 
 ## Out of scope
-No changes to conversion-rate logic, claimrewards, or UI structure — values and copy only.
+
+- No backend, no contract, no persistence, no time-series, no per-tx list. Just lifetime totals per dapp.
