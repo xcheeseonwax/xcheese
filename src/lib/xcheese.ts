@@ -12,10 +12,13 @@ export const XCHEESE_CONFIG = {
   alcorSwapContract: 'swap.alcor',
   alcorPoolId: 1252,
 
-  // Fees
-  depositFeePercent: 1.0,
-  depositBackingFeePercent: 1.0,
-  redeemNullFeePercent: 0.5,
+  // Mint fee (total 1.5%): 1% boosts backing, 0.5% nulled (deflationary on CHEESE)
+  mintTotalFeePercent: 1.5,
+  mintBackingFeePercent: 1.0,
+  mintNullFeePercent: 0.5,
+
+  // Redeem: no fee, no null
+  redeemFeePercent: 0,
 
   // Minimums
   minDeposit: 1.0,
@@ -113,16 +116,15 @@ export function calculateConversionRate(config: XCheeseConfig | null): Conversio
 
 export function calculateXCheeseForCheese(cheeseAmount: number, config: XCheeseConfig | null): number {
   const rate = calculateConversionRate(config);
-  const feePercent = XCHEESE_CONFIG.depositBackingFeePercent / 100;
-  const amountAfterFee = cheeseAmount * (1 - feePercent);
+  // 1.5% total mint fee (1% to backing + 0.5% nulled) — user mints against the remaining 98.5%
+  const amountAfterFee = cheeseAmount * (1 - XCHEESE_CONFIG.mintTotalFeePercent / 100);
   return amountAfterFee * rate.xcheesePerCheese;
 }
 
 export function calculateCheeseForXCheese(xcheeseAmount: number, config: XCheeseConfig | null): number {
   const rate = calculateConversionRate(config);
-  const fullValue = xcheeseAmount * rate.cheesePerXCheese;
-  const nullFee = fullValue * (XCHEESE_CONFIG.redeemNullFeePercent / 100);
-  return fullValue - nullFee;
+  // No redeem fee — user receives the full proportional CHEESE
+  return xcheeseAmount * rate.cheesePerXCheese;
 }
 
 // ============================================
