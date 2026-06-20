@@ -119,7 +119,7 @@ const XCheese = () => {
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
       <div className="flex flex-1 items-center justify-center p-4 pt-20">
-      <div className="flex flex-col items-center gap-8 w-full max-w-md">
+      <div className="flex flex-col items-center gap-8 w-full max-w-2xl">
         
         <h1 className="text-3xl font-bold text-cheese-gradient tracking-wider">
           xCHEESE
