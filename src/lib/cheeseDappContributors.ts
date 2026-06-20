@@ -17,9 +17,12 @@ export const CHEESE_DAPP_CONTRIBUTORS: CheeseDappContributor[] = [
 
 // Hyperion v2 history endpoints (with fallback). Distinct from RPC list because
 // not all RPC nodes expose Hyperion history.
+// Hyperion endpoints. Order matters: cryptolions is the only one verified to
+// return the full action history for xcheeseliqst. The others have partial
+// indexes and silently truncate, so they're last-resort fallbacks only.
 export const HYPERION_ENDPOINTS = [
+  'https://wax.cryptolions.io',
   'https://wax.eosrio.io',
-  'https://wax.eu.eosamsterdam.net',
   'https://api.waxsweden.org',
   'https://wax.hivebp.io',
 ];
