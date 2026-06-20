@@ -3,6 +3,7 @@ import { Header } from '@/components/Header';
 import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
 import { ClaimRewards } from '@/components/xcheese/ClaimRewards';
+import { ProtocolContributions } from '@/components/xcheese/ProtocolContributions';
 import { useWallet } from '@/contexts/WalletContext';
 import { useXCheeseBalance } from '@/hooks/useXCheeseBalance';
 import { 
