@@ -1,74 +1,163 @@
 ## Goal
 
-Avoid scanning full Hyperion history on every page load. Embed a snapshot of per-dapp totals + a cutoff timestamp in code; on load, only fetch actions newer than the cutoff and add them to the baseline.
+Change fee structure:
+- **Mint:** 1.5% total fee → 1% added to backing, 0.5% sent to `eosio.null` (burned). User's net deposit is 98.5%.
+- **Redeem:** zero fee, zero null. User receives the full proportional CHEESE.
 
-## Steps (build mode)
+## Math (worked example)
 
-### 1. Capture a fresh baseline
+User mints 100 CHEESE:
 
-Re-query `wax.cryptolions.io` for the full action history sorted ascending, then record:
+| Flow | Amount | Destination |
+|---|---|---|
+| Sent to null | 0.5 CHEESE | `eosio.null` (leaves contract) |
+| Backing boost | 1.0 CHEESE | stays in contract, boosts rate |
+| User's effective deposit | 98.5 CHEESE | stays in contract, backs new xCHEESE |
+| xCHEESE minted | 98.5 × (supply/backing) at current rate | issued to user |
+| `cheese_backing` delta | +99.5 CHEESE | (100 in − 0.5 out) |
 
-- Per-dapp lifetime total as of now.
-- Cutoff = ISO timestamp of "now" at snapshot time (use `new Date().toISOString()`).
+User redeems X xCHEESE: receives full `X × (backing/supply)` CHEESE. `cheese_backing` and `xcheese_supply` both reduce proportionally. No null transfer.
 
-Sanity-check: sum of per-dapp totals (excluding `waxdaoescrow` noise) should equal the on-chain `cheese_backing` value of `xcheeseliqst` within rounding. If it doesn't match, abort and re-investigate — don't bake bad data.
+## Smart contract changes
 
-### 2. Embed snapshot in the registry
+### `contracts/xcheese/xcheese.hpp`
 
-Edit `src/lib/cheeseDappContributors.ts`:
+Replace the fee constants:
+
+```cpp
+// Mint fee: 1.5% total
+static constexpr uint16_t MINT_BACKING_FEE_BPS = 100;   // 1.0% to backing
+static constexpr uint16_t MINT_NULL_FEE_BPS    = 50;    // 0.5% nulled
+static constexpr uint16_t MINT_TOTAL_FEE_BPS   = 150;   // 1.5% total (sanity ref)
+
+// Redeem: no fee
+```
+
+Delete `DEPOSIT_BACKING_FEE_BPS`, `DEPOSIT_TOTAL_FEE_BPS`, `REDEEM_NULL_FEE_BPS`.
+
+### `contracts/xcheese/xcheese.cpp`
+
+`on_cheese_transfer` (memo == "mint") becomes:
+
+```cpp
+int64_t null_fee    = (quantity.amount * MINT_NULL_FEE_BPS) / 10000;     // 0.5%
+int64_t backing_fee = (quantity.amount * MINT_BACKING_FEE_BPS) / 10000;  // 1.0%
+int64_t user_amount = quantity.amount - null_fee - backing_fee;          // 98.5%
+
+asset user_deposit = asset(user_amount, CHEESE_SYMBOL);
+asset xcheese_to_mint = calculate_xcheese_for_cheese(user_deposit, cfg);
+check(xcheese_to_mint.amount > 0, "Output too small after fees");
+
+// Backing keeps user_amount + backing_fee (null_fee leaves the contract)
+cfg.cheese_backing += asset(user_amount + backing_fee, CHEESE_SYMBOL);
+cfg.xcheese_supply += xcheese_to_mint;
+config.set(cfg, get_self());
+
+issue_xcheese(from, xcheese_to_mint);
+
+// Null 0.5% of incoming CHEESE
+if (null_fee > 0) {
+    asset null_amount = asset(null_fee, CHEESE_SYMBOL);
+    action(
+        permission_level{get_self(), "active"_n},
+        CHEESE_CONTRACT, "transfer"_n,
+        std::make_tuple(get_self(), NULL_ACCOUNT, null_amount,
+                        string("xCHEESE mint null fee"))
+    ).send();
+}
+```
+
+`on_xcheese_transfer` (redeem) becomes:
+
+```cpp
+asset cheese_payout = calculate_cheese_for_xcheese(quantity, cfg);
+check(cheese_payout.amount > 0, "Withdrawal amount too small");
+
+cfg.xcheese_supply -= quantity;
+cfg.cheese_backing -= cheese_payout;
+config.set(cfg, get_self());
+
+retire_xcheese(quantity);
+
+action(
+    permission_level{get_self(), "active"_n},
+    CHEESE_CONTRACT, "transfer"_n,
+    std::make_tuple(get_self(), from, cheese_payout,
+                    string("xCHEESE redemption"))
+).send();
+```
+
+(Removes the null-fee block entirely.)
+
+## Frontend changes
+
+### `src/lib/xcheese.ts`
 
 ```ts
-export interface CheeseDappContributor {
-  account: string;
-  displayName: string;
-  baseline: number;     // CHEESE total at snapshot
+export const XCHEESE_CONFIG = {
+  ...
+  // Mint fees (total 1.5%)
+  mintTotalFeePercent:   1.5,
+  mintBackingFeePercent: 1.0,
+  mintNullFeePercent:    0.5,
+
+  // Redeem fees
+  redeemFeePercent: 0,
+  ...
+};
+```
+
+Remove the old `depositFeePercent`, `depositBackingFeePercent`, `redeemNullFeePercent` keys.
+
+Update calculators:
+
+```ts
+export function calculateXCheeseForCheese(cheeseAmount, config) {
+  const rate = calculateConversionRate(config);
+  const amountAfterFee = cheeseAmount * (1 - XCHEESE_CONFIG.mintTotalFeePercent / 100); // 98.5%
+  return amountAfterFee * rate.xcheesePerCheese;
 }
 
-export const CONTRIBUTION_SNAPSHOT_AT = '2026-06-20T06:30:00.000Z'; // ISO
-export const CHEESE_DAPP_CONTRIBUTORS: CheeseDappContributor[] = [
-  { account: 'cheesenftwax', displayName: 'CHEESEDrop',  baseline: <captured> },
-  { account: 'cheesebannad', displayName: 'CHEESEAds',   baseline: <captured> },
-  { account: 'cheesefeefee', displayName: 'cheesefarm',  baseline: <captured> },
-  { account: 'cheeseburner', displayName: 'CHEESENull',  baseline: <captured> },
-];
+export function calculateCheeseForXCheese(xcheeseAmount, config) {
+  const rate = calculateConversionRate(config);
+  return xcheeseAmount * rate.cheesePerXCheese; // no fee
+}
 ```
 
-### 3. Switch fetcher to incremental mode
+### `src/pages/XCheese.tsx`
 
-Change `fetchContributionTotal(account)` to `fetchIncrementalContributions(account, since)`:
+- Mint confirm dialog text:
+  `Fee: 1.5% total — 1% boosts backing for all holders, 0.5% nulled (deflationary on CHEESE).`
+- Redeem confirm dialog text:
+  `No fee, no cooldown — instant redemption at the current rate.`
+- "Key Features" list:
+  - `1.5% mint fee — 1% to backing (boosts rate), 0.5% nulled (deflationary)`
+  - `Zero redeem fee — instant, no cooldown`
+  - `WAX vote rewards converted to CHEESE backing via Alcor` (unchanged)
+  - (Remove the standalone "0.5% null fee on redemption — deflationary" bullet.)
 
-- Hyperion URL adds `&after=${since}` and `&sort=asc`.
-- Pages with `skip`/`limit=1000` until exhausted (typically 0 actions, so 1 round-trip per dapp).
-- Returns the sum of new actions only.
-- Same 5s timeout + endpoint fallback.
+### `src/components/xcheese/XCheeseStaking.tsx`
 
-### 4. Update the hook
+- Mint preview footnote: `1.5% fee — 1% to backing, 0.5% nulled`
+- Redeem preview footnote: `Instant — no fee, no cooldown`
+- Update the keys referenced from `XCHEESE_CONFIG` to `mintTotalFeePercent` etc.
 
-`useProtocolContributions` returns:
+## Migration / deployment notes (for your awareness — no code action here)
 
-```ts
-totals: { account, displayName, total: baseline + increment, isFresh: boolean }[]
-```
-
-Behaviour:
-- Render `baseline` immediately (no skeleton — value is known from code).
-- Kick off incremental fetch in background; when it returns, swap to `baseline + increment`.
-- On fetch failure, keep showing baseline and set `isFresh=false`; tooltip on a small dot icon explains "Live updates unavailable, showing snapshot from {date}".
-
-### 5. UI tweaks in `ProtocolContributions.tsx`
-
-- Remove the loading skeleton; baseline is always present.
-- Add a tiny "as of <date>" line under the card title showing `CONTRIBUTION_SNAPSHOT_AT` formatted as a short date.
-- Refresh button re-runs the incremental fetch.
+- The contract change requires recompile + redeploy of `xcheeseliqst`.
+- Existing xCHEESE holders are unaffected; only future mints/redeems use the new schedule.
+- Since the dapp isn't operational yet (no mints have happened), there's no migration concern.
 
 ## Files
 
-- **edit** `src/lib/cheeseDappContributors.ts` — add baselines, snapshot timestamp, swap fetcher to incremental.
-- **edit** `src/hooks/useProtocolContributions.ts` — seed state with baselines, background-fetch increments.
-- **edit** `src/components/xcheese/ProtocolContributions.tsx` — instant render, snapshot-date subtitle, stale indicator.
+- **edit** `contracts/xcheese/xcheese.hpp` — fee constants.
+- **edit** `contracts/xcheese/xcheese.cpp` — mint adds null transfer, redeem drops null transfer.
+- **edit** `src/lib/xcheese.ts` — config keys + calculators.
+- **edit** `src/pages/XCheese.tsx` — confirm dialogs + Key Features bullets.
+- **edit** `src/components/xcheese/XCheeseStaking.tsx` — footnote text + config keys.
 
 ## Out of scope
 
-- No localStorage cache (snapshot lives in code; pinging me to refresh it later is the maintenance path).
+- No registry/contributor changes.
+- No UI restructure beyond text updates.
 - No backend.
-- Registry unchanged (4 dapps).
