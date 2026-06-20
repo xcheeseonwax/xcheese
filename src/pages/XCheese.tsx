@@ -118,49 +118,53 @@ const XCheese = () => {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <div className="flex flex-1 items-center justify-center p-4 pt-20">
-      <div className="flex flex-col items-center gap-8 w-full max-w-2xl">
-        
-        <h1 className="text-3xl font-bold text-cheese-gradient tracking-wider">
-          xCHEESE
-        </h1>
+      <div className="flex flex-1 flex-col items-center p-4 pt-20 gap-8">
+        <div className="flex flex-col items-center gap-8 w-full max-w-md">
 
-        <XCheeseStats />
+          <h1 className="text-3xl font-bold text-cheese-gradient tracking-wider">
+            xCHEESE
+          </h1>
 
-        <ClaimRewards onClaimRewards={handleClaimRewards} isClaiming={isClaimingRewards} />
+          <XCheeseStats />
 
-        <XCheeseStaking
-          account={account}
-          onMint={handleMint}
-          onRedeem={handleRedeem}
-          isMinting={isMinting}
-          isRedeeming={isRedeeming}
-        />
+          <ClaimRewards onClaimRewards={handleClaimRewards} isClaiming={isClaimingRewards} />
 
-        <div className="w-full bg-card/60 backdrop-blur border border-primary/10 rounded-xl p-5 space-y-3">
-          <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-center">
-            Key Features
-          </h3>
-          <ul className="space-y-2 text-xs text-muted-foreground">
-            <li className="flex items-start gap-2">
-              <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-              <span>1% entry fee to backing — boosts rate for holders</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-              <span>0.5% null fee on redemption — deflationary</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-              <span>Instant redemption — no lockups or cooldowns</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
-              <span>WAX vote rewards converted to CHEESE backing via Alcor</span>
-            </li>
-          </ul>
+          <XCheeseStaking
+            account={account}
+            onMint={handleMint}
+            onRedeem={handleRedeem}
+            isMinting={isMinting}
+            isRedeeming={isRedeeming}
+          />
+
+          <div className="w-full bg-card/60 backdrop-blur border border-primary/10 rounded-xl p-5 space-y-3">
+            <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-center">
+              Key Features
+            </h3>
+            <ul className="space-y-2 text-xs text-muted-foreground">
+              <li className="flex items-start gap-2">
+                <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
+                <span>1% entry fee to backing — boosts rate for holders</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
+                <span>0.5% null fee on redemption — deflationary</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
+                <span>Instant redemption — no lockups or cooldowns</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="w-1.5 h-1.5 mt-1 rounded-full bg-primary shrink-0" />
+                <span>WAX vote rewards converted to CHEESE backing via Alcor</span>
+              </li>
+            </ul>
+          </div>
         </div>
-      </div>
+
+        <div className="w-full max-w-3xl">
+          <ProtocolContributions />
+        </div>
       </div>
     </div>
   );
