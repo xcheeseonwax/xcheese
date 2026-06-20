@@ -1,71 +1,72 @@
-## Goal
+## Problem
 
-Add a horizontal strip across the bottom of the xCHEESE page showing lifetime CHEESE sent to `xcheeseliqst` by each known cheese dapp.
+Contributor tiles don't sum to the on-chain backing (10,208 CHEESE) because the Hyperion endpoint list contains several providers with incomplete history indexes:
 
-## Tracked sources
-
-| Sending account | Displayed as |
+| Endpoint | Returned total |
 |---|---|
-| `cheeseburner` | CHEESENull |
-| `cheesenftwax` | CHEESEDrop |
-| `cheesebannad` | CHEESEAds |
-| `cheesefeefee` | cheesefarm |
+| api.waxsweden.org | 8,208 |
+| wax.hivebp.io | 6,904 |
+| **wax.cryptolions.io** | **10,206** (matches chain) |
+| wax.eu.eosamsterdam.net | 404 (no Hyperion) |
+| wax.eosrio.io | 502 today |
 
-Hardcoded in a small registry for easy extension.
+The registry of 4 dapps is correct. There is no fifth contributor — only a stray 5 CHEESE `waxdaoescrow` drip claim (noise, not a dapp fee).
 
-## Data source
+Current code accepts the first endpoint that returns HTTP 200, so it silently uses truncated data.
 
-WAX RPC has no transfer history, so we use Hyperion v2 with a fallback list (same 5s `AbortController` pattern already used for RPC):
+## Fix
 
-```
-GET {hyperion}/v2/history/get_actions
-  ?account=xcheeseliqst
-  &act.name=transfer
-  &act.account=cheeseburger
-  &transfer.from=<dapp account>
-  &transfer.to=xcheeseliqst
-  &transfer.symbol=CHEESE
-  &limit=1000
-```
+### 1. Replace Hyperion endpoint list with full-history providers
 
-Sum `act.data.quantity` across all returned actions. Endpoint fallback order:
+Edit `src/lib/cheeseDappContributors.ts`:
 
-```
-https://wax.eosrio.io
-https://wax.eu.eosamsterdam.net
-https://api.waxsweden.org
-https://wax.hivebp.io
+```ts
+export const HYPERION_ENDPOINTS = [
+  'https://wax.cryptolions.io',     // verified full history for xcheeseliqst
+  'https://wax.eosrio.io',          // good when up
+  'https://api.waxsweden.org',      // partial — last-resort fallback
+  'https://wax.hivebp.io',          // partial — last-resort fallback
+];
 ```
 
-Per-dapp failures show `—`, not `0`, and don't block sibling rows. Results cached in React state; manual refresh button re-fetches.
+Order: try cryptolions first; only fall through to partial indexes if it's unreachable.
 
-## UI — horizontal strip
+### 2. Sanity-check totals against on-chain backing
 
-New component rendered at the bottom of `src/pages/XCheese.tsx`, full-width inside the page's max-width column, as a single row of equally-sized tiles. Wraps to two rows on narrow screens.
+Extend `useProtocolContributions` to also read the live `cheese_backing` value from `useXCheeseStats` (or a passed prop) and compute a residual:
 
-```text
-┌──────────────────────────────────────────────────────────────────────┐
-│  PROTOCOL CONTRIBUTIONS                                          ⟳   │
-│  ┌──────────┬──────────┬──────────┬──────────┐                       │
-│  │CHEESENull│CHEESEDrop│CHEESEAds │cheesefarm│                       │
-│  │  9,800   │   300    │   100    │    34    │                       │
-│  │  CHEESE  │  CHEESE  │  CHEESE  │  CHEESE  │                       │
-│  └──────────┴──────────┴──────────┴──────────┘                       │
-└──────────────────────────────────────────────────────────────────────┘
+```
+sumOfTiles = sum(totals)
+backing    = config.cheese_backing
+residual   = backing - sumOfTiles
 ```
 
-- Container card matches existing card style (`bg-card/80 backdrop-blur border-primary/20`).
-- Tiles: `grid grid-cols-2 sm:grid-cols-4 gap-3`, each a small inner card with dapp name (small, muted-gold), amount (bold, `text-cheese`), and `CHEESE` label.
-- Page wrapper relaxed from `max-w-md` to allow the strip to breathe (`max-w-2xl`) so 4 tiles fit horizontally on desktop while the existing stacked cards remain centered above.
-- Skeleton tiles while loading; `—` per tile on failure.
+If `residual > 1 CHEESE`, render a 5th tile labelled **"Other / Untracked"** showing `residual` in the same row. This guarantees the strip always reconciles to the actual backing, even if a new dapp starts contributing or Hyperion returns slightly stale data.
+
+If `residual < -1 CHEESE` (sum exceeds backing, shouldn't happen unless mints/redeems start), show the residual as `0` and add a small warning icon with tooltip "Includes mint/redeem flow".
+
+### 3. UI changes in `ProtocolContributions.tsx`
+
+- Accept `backing: number | null` prop.
+- Grid stays `grid-cols-2 sm:grid-cols-4`; when an "Other" tile is shown it becomes `sm:grid-cols-5` so all sit on one row at desktop width.
+- "Other" tile uses muted styling (no `text-cheese`, plain `text-muted-foreground`) so it visually reads as a remainder, not a dapp.
+
+### 4. Pass backing into the component from `XCheese.tsx`
+
+`XCheeseStats` already calls `useXCheeseStats`. Either:
+- (a) lift the hook to `XCheese.tsx` and pass `totalBacking` into both children, or
+- (b) call `useXCheeseStats` independently inside `ProtocolContributions` (simpler, hook already auto-refreshes every 30s).
+
+Go with (b) for minimal diff.
 
 ## Files
 
-- **new** `src/lib/cheeseDappContributors.ts` — registry + Hyperion endpoint list + `fetchContributionTotal(account)` helper.
-- **new** `src/hooks/useProtocolContributions.ts` — parallel fetch, returns `{ totals, isLoading, error, refetch }`.
-- **new** `src/components/xcheese/ProtocolContributions.tsx` — horizontal tile strip.
-- **edit** `src/pages/XCheese.tsx` — widen column to `max-w-2xl`, render `<ProtocolContributions />` as the last block.
+- **edit** `src/lib/cheeseDappContributors.ts` — reorder/replace Hyperion endpoints.
+- **edit** `src/hooks/useProtocolContributions.ts` — no signature change (still returns totals/isLoading/refetch).
+- **edit** `src/components/xcheese/ProtocolContributions.tsx` — read backing via `useXCheeseStats`, compute residual, conditionally render "Other" tile, switch grid to 5 columns when shown.
 
 ## Out of scope
 
-- No backend, no contract, no persistence, no time-series, no per-tx list. Just lifetime totals per dapp.
+- No registry expansion (no missing dapp exists).
+- No backend changes.
+- No change to how mints/redeems work.
