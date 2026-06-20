@@ -1,25 +1,35 @@
 // Registry of known cheese-dapp accounts that send protocol fees / contributions
-// to the xcheeseliqst backing pool. Sums lifetime CHEESE inflows per source via Hyperion.
+// to the xcheeseliqst backing pool.
+//
+// Strategy: a baseline snapshot is hardcoded per dapp at SNAPSHOT_AT. On load,
+// the UI only queries Hyperion for actions strictly AFTER that timestamp and
+// adds the incremental sum to the baseline. This keeps queries tiny and lets
+// even partially-indexed Hyperion endpoints return correct results.
+//
+// To refresh: re-run the snapshot script, paste new totals + timestamp here.
 
 import { XCHEESE_CONFIG, assetToNumber } from './xcheese';
 
 export interface CheeseDappContributor {
   account: string;      // on-chain sender account
   displayName: string;  // dapp label to show in the UI
+  baseline: number;     // CHEESE total at SNAPSHOT_AT
 }
 
+// ISO timestamp of when the baseline below was captured.
+export const CONTRIBUTION_SNAPSHOT_AT = '2026-06-20T06:38:36.757Z';
+
 export const CHEESE_DAPP_CONTRIBUTORS: CheeseDappContributor[] = [
-  { account: 'cheeseburner', displayName: 'CHEESENull' },
-  { account: 'cheesenftwax', displayName: 'CHEESEDrop' },
-  { account: 'cheesebannad', displayName: 'CHEESEAds' },
-  { account: 'cheesefeefee', displayName: 'cheesefarm' },
+  { account: 'cheesenftwax', displayName: 'CHEESEDrop', baseline: 9358.6720 },
+  { account: 'cheesebannad', displayName: 'CHEESEAds',  baseline:  445.1812 },
+  { account: 'cheesefeefee', displayName: 'cheesefarm', baseline:  206.8028 },
+  { account: 'cheeseburner', displayName: 'CHEESENull', baseline:  191.1445 },
 ];
 
-// Hyperion v2 history endpoints (with fallback). Distinct from RPC list because
-// not all RPC nodes expose Hyperion history.
-// Hyperion endpoints. Order matters: cryptolions is the only one verified to
-// return the full action history for xcheeseliqst. The others have partial
-// indexes and silently truncate, so they're last-resort fallbacks only.
+// Hyperion endpoints. cryptolions has verified full history for xcheeseliqst;
+// others have partial indexes and are last-resort fallbacks. With the baseline
+// in place, incremental queries are small enough that even partial indexes
+// usually return correct results for the small "since cutoff" window.
 export const HYPERION_ENDPOINTS = [
   'https://wax.cryptolions.io',
   'https://wax.eosrio.io',
@@ -52,30 +62,28 @@ interface HyperionAction {
 
 interface HyperionResponse {
   actions?: HyperionAction[];
-  total?: { value?: number };
 }
 
 /**
- * Fetch lifetime CHEESE total sent by `fromAccount` to xcheeseliqst.
- * Returns null on failure (all endpoints exhausted) so UI can show "—".
+ * Fetch CHEESE total sent by `fromAccount` to xcheeseliqst STRICTLY AFTER `since`.
+ * Returns 0 if no new actions, or null if all endpoints failed.
  */
-export async function fetchContributionTotal(fromAccount: string): Promise<number | null> {
+export async function fetchIncrementalContribution(
+  fromAccount: string,
+  since: string
+): Promise<number | null> {
   const to = XCHEESE_CONFIG.contractAccount;
   const tokenContract = XCHEESE_CONFIG.cheeseContract;
 
-  // Hyperion supports paging via skip/limit. We page up to a hard cap to avoid
-  // unbounded loops on misbehaving endpoints.
   const PAGE_SIZE = 1000;
-  const MAX_PAGES = 20; // 20,000 actions cap — well above any realistic dapp volume
+  const MAX_PAGES = 10;
 
   for (const endpoint of HYPERION_ENDPOINTS) {
     try {
       let total = 0;
       let skip = 0;
-      let page = 0;
-      let exhausted = false;
 
-      while (page < MAX_PAGES && !exhausted) {
+      for (let page = 0; page < MAX_PAGES; page++) {
         const params = new URLSearchParams({
           account: to,
           'act.name': 'transfer',
@@ -83,6 +91,8 @@ export async function fetchContributionTotal(fromAccount: string): Promise<numbe
           'transfer.from': fromAccount,
           'transfer.to': to,
           'transfer.symbol': 'CHEESE',
+          after: since,
+          sort: 'asc',
           limit: String(PAGE_SIZE),
           skip: String(skip),
         });
@@ -93,24 +103,19 @@ export async function fetchContributionTotal(fromAccount: string): Promise<numbe
         const actions = data.actions ?? [];
 
         for (const a of actions) {
-          // Defensive re-check: Hyperion filters can be lossy across providers.
           const d = a.act?.data;
           if (!d || d.from !== fromAccount || d.to !== to) continue;
           if (!d.quantity || !d.quantity.includes('CHEESE')) continue;
           total += assetToNumber(d.quantity);
         }
 
-        if (actions.length < PAGE_SIZE) {
-          exhausted = true;
-        } else {
-          skip += PAGE_SIZE;
-          page += 1;
-        }
+        if (actions.length < PAGE_SIZE) return total;
+        skip += PAGE_SIZE;
       }
 
       return total;
     } catch (error) {
-      console.warn(`Hyperion ${endpoint} failed for ${fromAccount}:`, error);
+      console.warn(`Hyperion ${endpoint} failed for ${fromAccount} (incremental):`, error);
     }
   }
 
