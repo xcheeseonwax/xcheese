@@ -1,0 +1,146 @@
+# xCHEESE Launch Checklist — No-CLI Edition (waxblock.io + Anchor 1.3.12)
+
+Everything below assumes you're working entirely from **Anchor desktop wallet** + **waxblock.io** (or bloks.io as a backup). No `cleos`, no terminal. The only thing you can't do this way is **compile the C++ contract** — that produces the `.wasm` + `.abi` files. Options for that are at the end of section 1.
+
+Items are marked **[Anchor]**, **[waxblock]**, **[You — off-platform]**, or **[I do — in this codebase]**.
+
+---
+
+## 1. Smart contracts on WAX mainnet
+
+### 1a. Create the two accounts
+You need two WAX accounts whose names exactly match `src/lib/xcheese.ts`:
+- `xcheeseliqst` — the liquid wrapper / staking contract
+- `xcheesetoken` — the XCHEESE token contract
+
+**[Anchor]** From an existing funded WAX account: Tools → Create Account (or use https://wax.bloks.io/wallet/create-account). For each account, set both `owner` and `active` keys to a key you control in Anchor. Fund each with ~50 WAX to start.
+
+### 1b. Buy resources for each account
+**[Anchor / waxblock]** On https://waxblock.io go to the account page → Resources tab:
+- **RAM**: `xcheeseliqst` needs ~200 KB (buy ~300 KB to be safe). `xcheesetoken` needs ~50 KB plus growth per holder.
+- **CPU / NET**: stake ~20 WAX to CPU and ~5 WAX to NET on `xcheeseliqst`. The contract needs CPU every time someone mints, redeems, or claims rewards. Staking from `xcheeseliqst` to itself also makes it eligible to vote (required in 1f).
+
+### 1c. Compile the contracts to .wasm + .abi
+You cannot do this from Anchor or waxblock. Pick one:
+- **Easiest:** ask a WAX dev (Telegram WAX devs / waxdao community) to compile `contracts/xcheese/xcheese.cpp` + `xcheese.hpp` with WAX CDT and send you back `xcheese.wasm` + `xcheese.abi`.
+- **Self-serve, no install:** use an online CDT playground (e.g. https://eosstudio.io or a Gitpod with `cdt-cpp` preinstalled). Upload the two files, build, download the artifacts.
+- For the **XCHEESE token contract** itself, use the prebuilt standard `eosio.token` WASM+ABI — it's already compiled and available from the EOSIO contracts repo; no compilation needed.
+
+Save all four files somewhere you can drag-and-drop them in a browser.
+
+### 1d. Deploy the XCHEESE token contract first
+**[waxblock.io]** Go to `xcheesetoken` account page → **Contract** tab → **Deploy contract**. Drag in `eosio.token.wasm` and `eosio.token.abi`. Sign with Anchor.
+
+Then push two actions to `xcheesetoken` (waxblock → Contract → Actions tab, or bloks.io → Contract):
+1. **`create`**
+   - issuer: `xcheeseliqst` ← critical — makes the liquid contract the issuer
+   - maximum_supply: `461168601842738.7903 XCHEESE` (4 decimals, effectively unlimited)
+2. (No `issue` needed — `xcheeseliqst` will issue per-mint.)
+
+Sign both with Anchor using the `xcheesetoken@active` key.
+
+### 1e. Deploy the liquid wrapper contract
+**[waxblock.io]** Go to `xcheeseliqst` account page → **Contract** tab → **Deploy contract**. Drag in `xcheese.wasm` and `xcheese.abi`. Sign with Anchor (uses `xcheeseliqst@active`).
+
+### 1f. Grant the `eosio.code` permission
+This is the second most common launch blocker. The contract sends inline actions (transfer CHEESE, swap on Alcor, delegate CPU, issue XCHEESE), and WAX requires the account's own `active` permission to authorize itself.
+
+**[waxblock.io]** `xcheeseliqst` account page → **Permissions** tab → edit `active`:
+- Add an authority: account `xcheeseliqst`, permission `eosio.code`, weight = current threshold (usually 1).
+- Save / sign with Anchor (this requires the `owner` key).
+
+After this, the page should show `active` with two authorities: your normal key **and** `xcheeseliqst@eosio.code`.
+
+### 1g. Initialize the contract
+**[waxblock.io]** `xcheeseliqst` → Contract → Actions → **`init`** (no parameters). Sign with Anchor.
+
+This creates the config row with `cheese_backing = 0`, `xcheese_supply = 0`, `alcor_pool_id = 1252`.
+
+### 1h. Verify / set the Alcor pool ID
+**[waxblock.io]** Look up the current WAX↔CHEESE pool on https://wax.alcor.exchange. Confirm the pool ID is still `1252`. If different, push action **`setpoolid`** on `xcheeseliqst` with the correct number.
+
+### 1i. Vote for block producers (required for vote rewards)
+`claimrewards` calls `eosio::claimgbmvote`, which only pays out if the account is voting.
+
+**[waxblock.io]** `xcheeseliqst` → **Voting** tab → vote for 1–30 producers (or pick a proxy like `eosphereiobp`). Sign with Anchor. You may also need a tiny `delegatebw` to itself first so it has staked WAX — do that via Actions tab → `eosio::delegatebw` with `from=xcheeseliqst`, `receiver=xcheeseliqst`, ~5 WAX each to CPU and NET.
+
+### 1j. Mainnet smoke test (use tiny amounts)
+All from **[Anchor]** as your normal user wallet:
+1. Transfer **1.0000 CHEESE** from your wallet to `xcheeseliqst` with memo `mint`.
+2. Open waxblock → `xcheeseliqst` → Tables → `config`. Confirm: `cheese_backing` grew by 0.9950, `xcheese_supply` increased. Check `eosio.null`'s CHEESE balance went up by 0.0050.
+3. Check your own account on waxblock → Tokens — you should see XCHEESE.
+4. Transfer that XCHEESE back to `xcheeseliqst` with memo `redeem`. Confirm CHEESE returns to your wallet and the config table updates symmetrically.
+5. Wait a day for vote rewards, then push action `claimrewards` (anyone can call it). Watch the trace on waxblock to confirm WAX arrived, 20% was delegated to CPU, 80% routed through `swap.alcor`, and CHEESE was deposited back, growing `cheese_backing`.
+
+### 1k. (Optional) Lock the contract
+Once you're satisfied:
+- **[waxblock.io]** `xcheeseliqst` → Permissions → set `owner` and `active` to `eosio.prods@active` (effectively no one) **or** to a multisig you control. This makes the contract immutable.
+- Skip this if you want to keep the ability to fix bugs or change `setpoolid`.
+
+---
+
+## 2. Frontend code prep [I do]
+
+### 2a. Replace the Lovable default metadata in `index.html`
+Current state is still the template placeholder, which blocks a clean publish. I'd set:
+- `<title>` → e.g. `xCHEESE — Liquid wrapper for CHEESE on WAX`
+- `<meta name="description">` → 1 sentence mentioning Mint, Redeem, WAX
+- `<meta name="author">` → your project name
+- `og:title`, `og:description`, `og:type="website"`, `og:url="/"`
+- `twitter:card="summary_large_image"`, `twitter:title`, `twitter:description`
+- Remove the `lovable.dev` placeholder `og:image` (a placeholder previews worse than nothing) — or replace with a real 1200×630 cover if you have one.
+- `<link rel="canonical" href="/" />`
+
+I'll ask you for the exact title/description copy before writing.
+
+### 2b. Favicon
+Replace `public/favicon.ico` with the cheese-gold mark. Upload an image and I'll wire it up.
+
+### 2c. Sanity-check the config matches mainnet
+Once contracts are deployed, I'll verify `XCHEESE_CONFIG` in `src/lib/xcheese.ts`:
+- `contractAccount: 'xcheeseliqst'` ✓ already correct
+- `tokenContract: 'xcheesetoken'` ✓ already correct
+- `cheeseContract: 'cheeseburger'` ✓ already correct
+- `alcorPoolId: 1252` — confirm against the actual on-chain pool
+
+### 2d. Re-snapshot the contributor baseline
+I'll re-run the snapshot script right before publish so the "Baseline as of …" date on the Protocol Contributions card is fresh, not 4 weeks old.
+
+### 2e. Optional polish
+- Add a route-level error boundary so RPC failures show a friendly message, not a white screen.
+- Add a small footer line: "Contract: `xcheeseliqst`" linking to its waxblock.io page so anyone can verify on-chain.
+
+---
+
+## 3. Publishing the website (Lovable) [Mix]
+
+- **[I do]** Run a security scan; address any criticals.
+- **[You do]** Decide the Lovable slug (e.g. `xcheese` → `xcheese.lovable.app`).
+- **[I do]** Publish.
+- **[You do, optional]** Connect a custom domain in Project Settings → Domains (e.g. `xcheese.app`). Lovable can either sell you the domain directly or you connect one you own — both flows are in the same screen.
+- **[You do]** After publish, paste the URL into the Twitter Card Validator and Facebook Sharing Debugger once each so social previews pick up the new OG tags.
+
+---
+
+## 4. Launch-day ops [You — off-platform]
+
+- Announcement copy for X / Telegram / Discord. **Strictly use Mint / Redeem language** — never "stake", "yield", "APY", or "investment" (per your compliance rules).
+- Pin a post listing: `xcheeseliqst` (wrapper), `xcheesetoken` (token), Alcor pool link, dapp URL, and a short "how it works" (1.5% mint fee → 1% backing, 0.5% nulled; instant redeem, no fee).
+- Submit `xcheeseliqst` to any dapp directories you use (waxdao, bloks.io tags, alcor token list).
+- Watch the first 24h: on waxblock, refresh the `config` table after each mint/redeem and confirm `cheese_backing / xcheese_supply` only ever moves in the expected direction.
+
+---
+
+## Suggested order
+
+1. Section 2a + 2b (I update SEO + favicon — you provide copy + favicon image).
+2. You go through section 1 with Anchor + waxblock and get to the smoke test in 1j passing.
+3. I update 2c (verify config) + 2d (re-snapshot baseline).
+4. I publish (section 3).
+5. You do section 4.
+
+## Out of scope
+
+- Auditing the C++ contract (recommend a third-party review before mainnet if you have budget).
+- Building the XCHEESE token contract — using the standard `eosio.token` is correct here.
+- Marketing graphics / launch art.
