@@ -41,7 +41,7 @@ namespace xcheestoken {
     // CONTRACT CLASS
     // ============================================
 
-    class [[eosio::contract("xcheestoken")]] xcheestoken_contract : public contract {
+    class [[eosio::contract("x.cheese")]] xcheestoken_contract : public contract {
     public:
         using contract::contract;
 
