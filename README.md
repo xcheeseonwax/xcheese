@@ -72,7 +72,7 @@ If liquid reserves exceed **32%** of backing (30% target + 2% buffer), the surpl
 | Contract | Account | Description |
 |----------|---------|-------------|
 | **xCHEESE Staking** | `xcheeseliqst` | Main liquid staking logic |
-| **xCHEESE Token** | `xcheestoken` | Standard `eosio.token` for xCHEESE |
+| **xCHEESE Token** | `x.cheese` | Standard `eosio.token` for xCHEESE |
 | **CHEESE Token** | `cheeseburger` | The underlying CHEESE token |
 | **Faucet Staking** | `cheesecheese` | CHEESE faucet/staking contract |
 

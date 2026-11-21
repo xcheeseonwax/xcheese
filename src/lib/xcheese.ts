@@ -7,7 +7,7 @@
 
 export const XCHEESE_CONFIG = {
   contractAccount: 'xcheeseliqst',
-  tokenContract: 'xcheesetoken',
+  tokenContract: 'x.cheese',
   cheeseContract: 'cheeseburger',
   alcorSwapContract: 'swap.alcor',
   alcorPoolId: 1252,

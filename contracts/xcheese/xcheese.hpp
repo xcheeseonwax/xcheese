@@ -29,7 +29,7 @@ namespace xcheese {
     // Contract accounts
     static constexpr name CHEESE_CONTRACT = "cheeseburger"_n;
     static constexpr name NULL_ACCOUNT = "eosio.null"_n;
-    static constexpr name XCHEESE_TOKEN_CONTRACT = "xcheesetoken"_n;
+    static constexpr name XCHEESE_TOKEN_CONTRACT = "x.cheese"_n;
     
     // WAX system contracts
     static constexpr name EOSIO_CONTRACT = "eosio"_n;
@@ -111,7 +111,7 @@ namespace xcheese {
         /**
          * @brief Handle incoming xCHEESE transfers (instant redemption)
          */
-        [[eosio::on_notify("xcheesetoken::transfer")]]
+        [[eosio::on_notify("x.cheese::transfer")]]
         void on_xcheese_transfer(name from, name to, asset quantity, string memo);
 
         /**

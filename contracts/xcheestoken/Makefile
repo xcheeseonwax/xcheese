@@ -1,7 +1,8 @@
 # xCHEESE Token Contract Makefile
 # Standard eosio.token implementation for tradeable xCHEESE
 
-CONTRACT = xcheesetoken
+CONTRACT = xcheestoken
+ACCOUNT = x.cheese
 CPP_FILE = $(CONTRACT).cpp
 WASM_FILE = $(CONTRACT).wasm
 ABI_FILE = $(CONTRACT).abi
@@ -23,16 +24,16 @@ clean:
 
 # Deploy to testnet (requires cleos configured)
 deploy-testnet:
-	cleos -u https://testnet.waxsweden.org set contract $(CONTRACT) . $(WASM_FILE) $(ABI_FILE) -p $(CONTRACT)@active
+	cleos -u https://testnet.waxsweden.org set contract $(ACCOUNT) . $(WASM_FILE) $(ABI_FILE) -p $(ACCOUNT)@active
 
 # Deploy to mainnet (requires cleos configured)
 deploy-mainnet:
-	cleos -u https://wax.greymass.com set contract $(CONTRACT) . $(WASM_FILE) $(ABI_FILE) -p $(CONTRACT)@active
+	cleos -u https://wax.greymass.com set contract $(ACCOUNT) . $(WASM_FILE) $(ABI_FILE) -p $(ACCOUNT)@active
 
 # Initialize token after deployment
 # Replace STAKING_CONTRACT with the xcheeseliqst account name
 init:
-	@echo "Run: cleos push action $(CONTRACT) create '[\"xcheeseliqst\", \"21000000.0000 XCHEESE\"]' -p $(CONTRACT)@active"
+	@echo "Run: cleos push action $(ACCOUNT) create '[\"xcheeseliqst\", \"21000000.0000 XCHEESE\"]' -p $(ACCOUNT)@active"
 	@echo "This creates xCHEESE with xcheeseliqst as the authorized issuer"
 
 .PHONY: all clean deploy-testnet deploy-mainnet init
