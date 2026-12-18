@@ -44,7 +44,7 @@ export const Footer = () => {
             <h4 className="font-display font-semibold mb-4 text-foreground">Product</h4>
             <ul className="space-y-3">
               <li>
-                <Link to="/xcheese" className="text-muted-foreground hover:text-primary transition-colors">
+                <Link to="/" className="text-muted-foreground hover:text-primary transition-colors">
                   Mint xCHEESE
                 </Link>
               </li>
