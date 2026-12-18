@@ -3,6 +3,8 @@ import { Header } from '@/components/Header';
 import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
 import { ClaimRewards } from '@/components/xcheese/ClaimRewards';
+import { RewardConversion } from '@/components/xcheese/RewardConversion';
+import { useQueryClient } from '@tanstack/react-query';
 import { ProtocolContributions } from '@/components/xcheese/ProtocolContributions';
 import { useWallet } from '@/contexts/WalletContext';
 import { useXCheeseBalance } from '@/hooks/useXCheeseBalance';
@@ -14,6 +16,7 @@ import {
 import { toast } from '@/hooks/use-toast';
 
 const XCheese = () => {
+  const queryClient = useQueryClient();
   const { account, session } = useWallet();
   const { refetch } = useXCheeseBalance(account);
   
@@ -94,6 +97,7 @@ const XCheese = () => {
       const action = buildClaimRewardsAction(account);
       await session.transact({ actions: [action] });
       toast({ title: 'Rewards claimed', description: 'WAX vote rewards claimed. They are added to CHEESE backing at the next conversion.' });
+      await queryClient.invalidateQueries({ queryKey: ['reward-wax'] });
       await refetch();
     } catch (error) {
       console.error('Claim rewards failed:', error);
@@ -116,6 +120,7 @@ const XCheese = () => {
           <XCheeseStats />
 
           <ClaimRewards onClaimRewards={handleClaimRewards} isClaiming={isClaimingRewards} />
+          <RewardConversion />
 
           <XCheeseStaking
             account={account}
