@@ -1,20 +1,24 @@
 # xCHEESE Smart Contract Makefile
 # Compiles the contract for WAX blockchain
 
-CONTRACT = xcheese
-CPP_FILE = $(CONTRACT).cpp
+# CONTRACT is the on-chain account name and must match the
+# [[eosio::contract("xcheeseliqst")]] attribute in xcheese.hpp, otherwise
+# the generated ABI comes out empty.
+CONTRACT = xcheeseliqst
+SOURCE = xcheese
+CPP_FILE = $(SOURCE).cpp
 WASM_FILE = $(CONTRACT).wasm
 ABI_FILE = $(CONTRACT).abi
 
 # Compiler settings
 CC = eosio-cpp
-CFLAGS = -abigen -I.
+CFLAGS = -abigen -contract $(CONTRACT) -I.
 
 # Default target
 all: $(WASM_FILE)
 
 # Compile the contract
-$(WASM_FILE): $(CPP_FILE) $(CONTRACT).hpp
+$(WASM_FILE): $(CPP_FILE) $(SOURCE).hpp
 	$(CC) $(CFLAGS) -o $(WASM_FILE) $(CPP_FILE)
 
 # Clean build artifacts
@@ -31,7 +35,6 @@ deploy-mainnet:
 
 # Initialize contract after deployment
 init:
-	@echo "Run: cleos push action $(CONTRACT) init '[ESCROW_KEY]' -p $(CONTRACT)@active"
-	@echo "Replace ESCROW_KEY with the WaxDAO escrow record ID"
+	@echo "Run: cleos push action $(CONTRACT) init '[]' -p $(CONTRACT)@active"
 
 .PHONY: all clean deploy-testnet deploy-mainnet init

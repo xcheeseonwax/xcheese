@@ -53,7 +53,7 @@ namespace xcheese {
     // TABLE STRUCTURES
     // ============================================
 
-    struct [[eosio::table("config")]] config_s {
+    struct [[eosio::table("config"), eosio::contract("xcheeseliqst")]] config_s {
         // Total CHEESE backing all xCHEESE
         asset cheese_backing = asset(0, CHEESE_SYMBOL);
         
@@ -82,7 +82,7 @@ namespace xcheese {
     // CONTRACT CLASS
     // ============================================
 
-    class [[eosio::contract("xcheese")]] xcheese_contract : public contract {
+    class [[eosio::contract("xcheeseliqst")]] xcheese_contract : public contract {
     public:
         using contract::contract;
 

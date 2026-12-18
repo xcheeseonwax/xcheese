@@ -176,11 +176,13 @@ namespace xcheese {
         config_table config(get_self(), get_self().value);
         check(config.exists(), "Contract not initialized");
         
-        // Claim GBM vote rewards from eosio system contract
+        // Claim WAX voter rewards from the eosio system contract.
+        // `voterclaim` is the current action (pays from eosio.voters, memo "voter pay");
+        // the legacy `claimgbmvote` pays nothing for this account.
         action(
             permission_level{get_self(), "active"_n},
             EOSIO_CONTRACT,
-            "claimgbmvote"_n,
+            "voterclaim"_n,
             std::make_tuple(get_self())
         ).send();
     }
@@ -190,10 +192,12 @@ namespace xcheese {
     // ============================================
 
     void xcheese_contract::swap_wax_to_cheese(asset wax_amount, uint64_t pool_id) {
-        // Build Alcor swap memo: swapexactin#POOL_ID#CONTRACT#MIN_OUT#0
+        // Build Alcor swap memo: swapexactin#POOL_ID#RECIPIENT#MIN_OUT@TOKEN_CONTRACT#0
+        // RECIPIENT must be this contract so the swapped CHEESE returns to the vault
+        // and is added to backing by on_cheese_transfer.
         // Min output set to 0 — front-running protection not critical for vote rewards
-        string swap_memo = "swapexactin#" + std::to_string(pool_id) + "#" 
-                         + CHEESE_CONTRACT.to_string() + "#0.0000 CHEESE@" 
+        string swap_memo = "swapexactin#" + std::to_string(pool_id) + "#"
+                         + get_self().to_string() + "#0.0000 CHEESE@"
                          + CHEESE_CONTRACT.to_string() + "#0";
         
         // Transfer WAX to Alcor swap contract with swap memo

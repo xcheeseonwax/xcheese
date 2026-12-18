@@ -22,7 +22,7 @@ You need two WAX accounts whose names exactly match `src/lib/xcheese.ts`:
 
 ### 1c. Compile the contracts to .wasm + .abi
 You cannot do this from Anchor or waxblock. Pick one:
-- **Easiest:** ask a WAX dev (Telegram WAX devs / waxdao community) to compile `contracts/xcheese/xcheese.cpp` + `xcheese.hpp` with WAX CDT and send you back `xcheese.wasm` + `xcheese.abi`.
+- **Easiest:** ask a WAX dev (Telegram WAX devs / waxdao community) to compile `contracts/xcheese/xcheese.cpp` + `xcheese.hpp` with WAX CDT and send you back `xcheeseliqst.wasm` + `xcheeseliqst.abi`. The build must use the contract name `xcheeseliqst` (`eosio-cpp -abigen -contract xcheeseliqst -I. -o xcheeseliqst.wasm xcheese.cpp`), otherwise the ABI comes out empty.
 - **Self-serve, no install:** use an online CDT playground (e.g. https://eosstudio.io or a Gitpod with `cdt-cpp` preinstalled). Upload the two files, build, download the artifacts.
 - For the **XCHEESE token contract** itself, use the prebuilt standard `eosio.token` WASM+ABI — it's already compiled and available from the EOSIO contracts repo; no compilation needed.
 
@@ -34,13 +34,13 @@ Save all four files somewhere you can drag-and-drop them in a browser.
 Then push two actions to `x.cheese` (waxblock → Contract → Actions tab, or bloks.io → Contract):
 1. **`create`**
    - issuer: `xcheeseliqst` ← critical — makes the liquid contract the issuer
-   - maximum_supply: `461168601842738.7903 XCHEESE` (4 decimals, effectively unlimited)
+   - maximum_supply: `21000000.0000 XCHEESE` (4 decimals, matches the CHEESE cap)
 2. (No `issue` needed — `xcheeseliqst` will issue per-mint.)
 
 Sign both with Anchor using the `x.cheese@active` key.
 
 ### 1e. Deploy the liquid wrapper contract
-**[waxblock.io]** Go to `xcheeseliqst` account page → **Contract** tab → **Deploy contract**. Drag in `xcheese.wasm` and `xcheese.abi`. Sign with Anchor (uses `xcheeseliqst@active`).
+**[waxblock.io]** Go to `xcheeseliqst` account page → **Contract** tab → **Deploy contract**. Drag in `xcheeseliqst.wasm` and `xcheeseliqst.abi`. Sign with Anchor (uses `xcheeseliqst@active`).
 
 ### 1f. Grant the `eosio.code` permission
 This is the second most common launch blocker. The contract sends inline actions (transfer CHEESE, swap on Alcor, delegate CPU, issue XCHEESE), and WAX requires the account's own `active` permission to authorize itself.
@@ -60,7 +60,7 @@ This creates the config row with `cheese_backing = 0`, `xcheese_supply = 0`, `al
 **[waxblock.io]** Look up the current WAX↔CHEESE pool on https://wax.alcor.exchange. Confirm the pool ID is still `1252`. If different, push action **`setpoolid`** on `xcheeseliqst` with the correct number.
 
 ### 1i. Vote for block producers (required for vote rewards)
-`claimrewards` calls `eosio::claimgbmvote`, which only pays out if the account is voting.
+`claimrewards` calls `eosio::voterclaim`, which only pays out if the account is voting.
 
 **[waxblock.io]** `xcheeseliqst` → **Voting** tab → vote for 1–30 producers (or pick a proxy like `eosphereiobp`). Sign with Anchor. You may also need a tiny `delegatebw` to itself first so it has staked WAX — do that via Actions tab → `eosio::delegatebw` with `from=xcheeseliqst`, `receiver=xcheeseliqst`, ~5 WAX each to CPU and NET.
 
