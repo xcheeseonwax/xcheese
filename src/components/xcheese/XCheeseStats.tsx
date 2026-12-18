@@ -36,7 +36,7 @@ export function XCheeseStats() {
                 <span className="text-xs font-medium">TVL</span>
               </div>
               <p className="text-sm font-semibold text-cheese">
-                {stats.totalBacking.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                {stats.totalBacking.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
               </p>
               <p className="text-xs text-muted-foreground">CHEESE</p>
             </div>
@@ -48,7 +48,7 @@ export function XCheeseStats() {
                 <span className="text-xs font-medium">Supply</span>
               </div>
               <p className="text-sm font-semibold text-cheese">
-                {stats.totalSupply.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                {stats.totalSupply.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
               </p>
               <p className="text-xs text-muted-foreground">xCHEESE</p>
             </div>
