@@ -239,11 +239,21 @@ namespace xcheese {
         check(amount.symbol == XCHEESE_SYMBOL, "Invalid symbol for issue");
         check(amount.amount > 0, "Cannot issue zero");
         
+        // eosio.token only allows issuing to the issuer account, so mint in two
+        // steps: issue to this contract, then transfer to the user. The outgoing
+        // transfer is ignored by on_xcheese_transfer (from == get_self()).
         action(
             permission_level{get_self(), "active"_n},
             XCHEESE_TOKEN_CONTRACT,
             "issue"_n,
-            std::make_tuple(to, amount, string("xCHEESE mint"))
+            std::make_tuple(get_self(), amount, string("xCHEESE mint"))
+        ).send();
+
+        action(
+            permission_level{get_self(), "active"_n},
+            XCHEESE_TOKEN_CONTRACT,
+            "transfer"_n,
+            std::make_tuple(get_self(), to, amount, string("xCHEESE mint"))
         ).send();
     }
 
