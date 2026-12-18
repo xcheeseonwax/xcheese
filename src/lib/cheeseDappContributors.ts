@@ -31,7 +31,7 @@ export const CHEESE_DAPP_CONTRIBUTORS: CheeseDappContributor[] = [
   // Baseline also includes EARLY_CHEESECRYPT_USER_FEES (see below).
   { displayName: 'CHEESECrypt', accounts: ['crypt.cheese'],         baseline:   565.5060 },
   { displayName: 'cheesefarm',  accounts: ['cheesefeefee'],         baseline:   206.8028 },
-  { displayName: 'rambo.chz',   accounts: ['rambo.chz'],            baseline:     3.6358 },
+  { displayName: 'RAMBot',      accounts: ['rambo.chz'],            baseline:     3.6358 },
 ];
 
 // Before crypt.cheese existed (19 Oct - 7 Nov 2026), CHEESECrypt fees were sent
