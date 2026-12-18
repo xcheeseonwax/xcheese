@@ -139,11 +139,11 @@ namespace xcheese {
         
         config_table config(get_self(), get_self().value);
         check(config.exists(), "Contract not initialized");
-        auto cfg = config.get();
         
-        // Split: 20% to CPU (maintains vote weight), 80% swapped to CHEESE
+        // Split: 20% to CPU (maintains vote weight). The other 80% stays liquid
+        // in this contract and is converted to CHEESE later by swaprewards,
+        // which enforces a minimum output. No swap happens here.
         int64_t cpu_amount = (quantity.amount * CPU_STAKE_BPS) / 10000;
-        int64_t swap_amount = quantity.amount - cpu_amount;
         
         // Delegate 20% to CPU (self-delegate to maintain vote weight)
         if (cpu_amount > 0) {
@@ -156,12 +156,6 @@ namespace xcheese {
                 std::make_tuple(get_self(), get_self(), zero_net, cpu_stake, false)
             ).send();
         }
-        
-        // Swap 80% to CHEESE via Alcor
-        if (swap_amount > 0) {
-            asset wax_to_swap = asset(swap_amount, WAX_SYMBOL);
-            swap_wax_to_cheese(wax_to_swap, cfg.alcor_pool_id);
-        }
     }
 
     // ============================================
@@ -170,8 +164,8 @@ namespace xcheese {
 
     void xcheese_contract::claimrewards() {
         // PUBLIC — anyone can call to trigger WAX vote reward claiming
-        // The resulting WAX arrives via on_wax_transfer → CPU delegation + Alcor swap
-        // The resulting CHEESE arrives via on_cheese_transfer → auto-compounds backing
+        // The resulting WAX arrives via on_wax_transfer → 20% CPU delegation,
+        // 80% stays liquid until swaprewards converts it to CHEESE
         
         config_table config(get_self(), get_self().value);
         check(config.exists(), "Contract not initialized");
@@ -188,16 +182,48 @@ namespace xcheese {
     }
 
     // ============================================
+    // SWAP REWARDS (CONTRACT AUTHORITY ONLY)
+    // ============================================
+
+    void xcheese_contract::swaprewards(asset wax_to_swap, asset min_cheese_out) {
+        // The caller picks the price floor, so this must NOT be public:
+        // a public caller could pass a tiny floor and sandwich the swap.
+        require_auth(get_self());
+
+        config_table config(get_self(), get_self().value);
+        check(config.exists(), "Contract not initialized");
+        auto cfg = config.get();
+
+        check(wax_to_swap.is_valid(), "Invalid WAX quantity");
+        check(wax_to_swap.symbol == WAX_SYMBOL, "wax_to_swap must be WAX with 8 decimals");
+        check(wax_to_swap.amount > 0, "wax_to_swap must be positive");
+
+        check(min_cheese_out.is_valid(), "Invalid CHEESE quantity");
+        check(min_cheese_out.symbol == CHEESE_SYMBOL, "min_cheese_out must be CHEESE with 4 decimals");
+        check(min_cheese_out.amount > 0, "min_cheese_out must be greater than zero");
+
+        // Only liquid WAX held by this contract can be swapped
+        ext_accounts_table wax_accounts(EOSIO_TOKEN, get_self().value);
+        auto wax_itr = wax_accounts.find(WAX_SYMBOL.code().raw());
+        check(wax_itr != wax_accounts.end(), "No liquid WAX balance");
+        check(wax_to_swap.amount <= wax_itr->balance.amount, "wax_to_swap exceeds liquid WAX balance");
+
+        // Resulting CHEESE arrives via on_cheese_transfer → added to backing
+        swap_wax_to_cheese(wax_to_swap, min_cheese_out, cfg.alcor_pool_id);
+    }
+
+    // ============================================
     // HELPER FUNCTIONS
     // ============================================
 
-    void xcheese_contract::swap_wax_to_cheese(asset wax_amount, uint64_t pool_id) {
+    void xcheese_contract::swap_wax_to_cheese(asset wax_amount, asset min_cheese_out, uint64_t pool_id) {
         // Build Alcor swap memo: swapexactin#POOL_ID#RECIPIENT#MIN_OUT@TOKEN_CONTRACT#0
         // RECIPIENT must be this contract so the swapped CHEESE returns to the vault
         // and is added to backing by on_cheese_transfer.
-        // Min output set to 0 — front-running protection not critical for vote rewards
+        // MIN_OUT is the caller-supplied floor: Alcor aborts the swap (and this whole
+        // transaction) if the output would be lower.
         string swap_memo = "swapexactin#" + std::to_string(pool_id) + "#"
-                         + get_self().to_string() + "#0.0000 CHEESE@"
+                         + get_self().to_string() + "#" + min_cheese_out.to_string() + "@"
                          + CHEESE_CONTRACT.to_string() + "#0";
         
         // Transfer WAX to Alcor swap contract with swap memo

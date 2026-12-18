@@ -188,7 +188,7 @@ const Index = () => {
                   <div>
                     <h4 className="font-semibold mb-1">Fully Permissionless</h4>
                     <p className="text-sm text-muted-foreground">
-                      Anyone can call yield claims. No admin keys, no central points of failure.
+                      Anyone can trigger reward claims. Mint and Redeem need no approval from anyone.
                     </p>
                   </div>
                 </div>

@@ -70,12 +70,28 @@ All from **[Anchor]** as your normal user wallet:
 2. Open waxblock → `xcheeseliqst` → Tables → `config`. Confirm: `cheese_backing` grew by 0.9950, `xcheese_supply` increased. Check `eosio.null`'s CHEESE balance went up by 0.0050.
 3. Check your own account on waxblock → Tokens — you should see XCHEESE.
 4. Transfer that XCHEESE back to `xcheeseliqst` with memo `redeem`. Confirm CHEESE returns to your wallet and the config table updates symmetrically.
-5. Wait a day for vote rewards, then push action `claimrewards` (anyone can call it). Watch the trace on waxblock to confirm WAX arrived, 20% was delegated to CPU, 80% routed through `swap.alcor`, and CHEESE was deposited back, growing `cheese_backing`.
+5. Wait a day for vote rewards, then push action `claimrewards` (anyone can call it). Watch the trace on waxblock to confirm WAX arrived and 20% was delegated to CPU. The other 80% stays as liquid WAX on `xcheeseliqst`.
+6. Convert the liquid WAX with `swaprewards` (see 1l). Confirm CHEESE came back from `swap.alcor` and `cheese_backing` grew by that amount.
 
 ### 1k. (Optional) Lock the contract
 Once you're satisfied:
 - **[waxblock.io]** `xcheeseliqst` → Permissions → set `owner` and `active` to `eosio.prods@active` (effectively no one) **or** to a multisig you control. This makes the contract immutable.
 - Skip this if you want to keep the ability to fix bugs or change `setpoolid`.
+- **Before locking, set up the `swapper` permission in 1l.** `swaprewards` needs the contract's own authorization; without a working key for it, claimed WAX can never be converted to CHEESE.
+
+### 1l. Converting claimed WAX to CHEESE (`swaprewards`)
+`swaprewards` is the only way the contract swaps WAX. It is not public, because the caller sets the price floor.
+
+**How to run it [waxblock.io]:** `xcheeseliqst` → Contract → Actions → **`swaprewards`**
+- `wax_to_swap`: e.g. `12.50000000 WAX` (8 decimals; must not exceed the liquid WAX balance)
+- `min_cheese_out`: e.g. `340.0000 CHEESE` (4 decimals; must be above zero)
+
+To pick `min_cheese_out`: enter the same WAX amount in the WAX→CHEESE swap on https://wax.alcor.exchange and use its "minimum received" figure at about 1% slippage. If the price has moved against you by the time the action runs, the whole transaction fails and nothing is lost — just get a fresh quote and retry.
+
+**Dedicated low-risk key (recommended) [waxblock.io]:**
+1. `xcheeseliqst` → Permissions → add a new permission `swapper`, parent `active`, with its own separate key.
+2. Push `eosio::linkauth` with `account=xcheeseliqst`, `code=xcheeseliqst`, `type=swaprewards`, `requirement=swapper`.
+3. Sign `swaprewards` with `xcheeseliqst@swapper` from then on. That key can do nothing except swap the contract's WAX into CHEESE that returns to the contract.
 
 ---
 

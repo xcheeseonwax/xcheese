@@ -19,7 +19,7 @@ export const ClaimRewards = ({ onClaimRewards, isClaiming }: ClaimRewardsProps) 
             Vote Rewards
           </h3>
           <p className="text-xs text-muted-foreground">
-            Claim WAX vote rewards and convert to CHEESE backing
+            Claim WAX vote rewards for later conversion to CHEESE backing
           </p>
           {!canClaim && !isLoading && (
             <p className="text-[10px] text-muted-foreground flex items-center gap-1">

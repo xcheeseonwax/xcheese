@@ -107,7 +107,7 @@ const XCheese = () => {
     try {
       const action = buildClaimRewardsAction(account);
       await session.transact({ actions: [action] });
-      toast({ title: 'Rewards claimed', description: 'WAX vote rewards claimed and converting to CHEESE backing' });
+      toast({ title: 'Rewards claimed', description: 'WAX vote rewards claimed. They are added to CHEESE backing at the next conversion.' });
       await refetch();
     } catch (error) {
       console.error('Claim rewards failed:', error);

@@ -202,7 +202,7 @@ const About = () => {
                 {
                   icon: RefreshCw,
                   title: "Vote Rewards",
-                  desc: "WAX vote rewards are claimed, swapped to CHEESE via Alcor, and directed to the backing pool. Anyone can trigger this — fully permissionless.",
+                  desc: "Anyone can trigger the claim of WAX vote rewards. The claimed WAX is then converted to CHEESE via Alcor with a minimum-output floor and added to the backing pool.",
                 },
                 {
                   icon: BarChart3,
@@ -286,8 +286,8 @@ const About = () => {
               {[
                 {
                   icon: Shield,
-                  title: "No Admin Keys",
-                  desc: "All reward claims are permissionless. Anyone can call claimrewards. No central points of failure.",
+                  title: "Open Reward Claims",
+                  desc: "Anyone can call claimrewards. Converting claimed WAX to CHEESE is run by the contract operator with a price floor, and the CHEESE can only go to the backing pool.",
                 },
                 {
                   icon: Coins,

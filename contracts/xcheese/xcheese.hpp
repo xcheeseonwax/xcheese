@@ -39,7 +39,7 @@ namespace xcheese {
     static constexpr name ALCOR_SWAP_CONTRACT = "swap.alcor"_n;
     
     // WAX vote reward CPU delegation split (basis points)
-    // 20% delegated to CPU (maintains vote weight), 80% swapped to CHEESE
+    // 20% delegated to CPU (maintains vote weight), 80% left liquid for swaprewards
     static constexpr uint16_t CPU_STAKE_BPS = 2000;   // 20%
 
     // Minimum amounts
@@ -96,11 +96,21 @@ namespace xcheese {
         void setpoolid(uint64_t pool_id);
 
         /**
-         * @brief Claim WAX vote rewards, delegate 20% CPU, swap 80% to CHEESE via Alcor
+         * @brief Claim WAX vote rewards and delegate 20% to CPU.
+         * The remaining 80% stays liquid in the contract until swaprewards converts it.
          * Anyone can call — public action
          */
         [[eosio::action]]
         void claimrewards();
+
+        /**
+         * @brief Swap liquid WAX to CHEESE via Alcor with a mandatory minimum output.
+         * Requires this contract's own authority (operator / linked keeper permission),
+         * because the caller chooses the price floor. The swap reverts if Alcor would
+         * return less than min_cheese_out, and the CHEESE can only return to this contract.
+         */
+        [[eosio::action]]
+        void swaprewards(asset wax_to_swap, asset min_cheese_out);
 
         /**
          * @brief Handle incoming CHEESE transfers (minting / donations)
@@ -125,7 +135,7 @@ namespace xcheese {
         void retire_xcheese(asset amount);
         asset calculate_xcheese_for_cheese(asset cheese_in, const config_s& cfg);
         asset calculate_cheese_for_xcheese(asset xcheese_in, const config_s& cfg);
-        void swap_wax_to_cheese(asset wax_amount, uint64_t pool_id);
+        void swap_wax_to_cheese(asset wax_amount, asset min_cheese_out, uint64_t pool_id);
     };
 
 } // namespace xcheese
