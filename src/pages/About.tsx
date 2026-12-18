@@ -88,9 +88,9 @@ const About = () => {
                   <p className="text-sm text-muted-foreground">
                     <strong className="text-foreground">Example:</strong> You
                     deposit 100 CHEESE when the ratio is 1 xCHEESE = 1.5 CHEESE.
-                    You receive ~66.00 xCHEESE (after the 1% deposit fee). If
+                    You receive ~65.6666 xCHEESE (after the 1.5% mint fee). If
                     the ratio later updates to 1 xCHEESE = 2.0 CHEESE, your
-                    66.00 xCHEESE would be redeemable for ~132.00 CHEESE based on
+                    65.6666 xCHEESE would be redeemable for ~131.3332 CHEESE based on
                     the updated ratio.
                   </p>
                 </div>
@@ -127,7 +127,7 @@ const About = () => {
                   },
                   {
                     step: "3",
-                    text: "A 1% deposit fee is applied — it flows entirely to the backing pool, boosting the conversion rate for all holders",
+                    text: "A 1.5% mint fee is applied — 1% goes to the backing pool and 0.5% is nulled by sending CHEESE to eosio.null",
                   },
                   {
                     step: "4",
@@ -167,11 +167,11 @@ const About = () => {
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
-                      0.5% null fee (sent to eosio.null)
+                      No redeem fee and no CHEESE nulled on redemption
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
-                      Full value at current conversion rate minus null fee
+                      Full proportional CHEESE amount at the current conversion rate
                     </li>
                   </ul>
                 </CardContent>
@@ -197,7 +197,7 @@ const About = () => {
                 {
                   icon: Flame,
                   title: "Protocol Fees",
-                  desc: "Deposit fees (1% to backing) and any external CHEESE transfers flow into the backing pool.",
+                  desc: "Minting has a 1.5% fee: 1% goes to backing and 0.5% is nulled. External CHEESE contributions also flow into the backing pool.",
                 },
                 {
                   icon: RefreshCw,
@@ -258,13 +258,13 @@ const About = () => {
                   <tbody className="text-muted-foreground">
                     <tr className="border-b border-border/30">
                       <td className="p-4 font-medium text-foreground">Deposit (mint)</td>
-                      <td className="p-4">1.0% total</td>
-                      <td className="p-4">1.0% → backing pool</td>
+                      <td className="p-4">1.5% total</td>
+                      <td className="p-4">1.0% → backing pool; 0.5% → nulled (eosio.null)</td>
                     </tr>
                     <tr>
                       <td className="p-4 font-medium text-foreground">Redeem</td>
-                      <td className="p-4">0.5% null</td>
-                      <td className="p-4">0.5% → nulled (eosio.null)</td>
+                      <td className="p-4">0% — no fee or null</td>
+                      <td className="p-4">Full proportional CHEESE amount → your wallet</td>
                     </tr>
                   </tbody>
                 </table>
