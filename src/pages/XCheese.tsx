@@ -9,7 +9,7 @@ import { useXCheeseBalance } from '@/hooks/useXCheeseBalance';
 import { 
   buildMintAction, buildRedeemAction, buildClaimRewardsAction,
   fetchXCheeseConfig, calculateXCheeseForCheese, calculateCheeseForXCheese,
-  sanitizeAmount, XCHEESE_CONFIG,
+  sanitizeAmount,
 } from '@/lib/xcheese';
 import { toast } from '@/hooks/use-toast';
 
@@ -37,14 +37,6 @@ const XCheese = () => {
     }
     
     const expectedOutput = calculateXCheeseForCheese(safe, freshConfig);
-    const confirmed = window.confirm(
-      `Deposit ${safe.toFixed(4)} CHEESE to receive ~${expectedOutput.toFixed(4)} xCHEESE.\n\n` +
-      `Fee: ${XCHEESE_CONFIG.mintTotalFeePercent}% total — ` +
-      `${XCHEESE_CONFIG.mintBackingFeePercent}% boosts backing for all holders, ` +
-      `${XCHEESE_CONFIG.mintNullFeePercent}% nulled (deflationary on CHEESE).\n\n` +
-      `Proceed?`
-    );
-    if (!confirmed) return false;
 
     setIsMinting(true);
     try {
@@ -78,12 +70,6 @@ const XCheese = () => {
     }
     
     const expectedOutput = calculateCheeseForXCheese(safe, freshConfig);
-    const confirmed = window.confirm(
-      `Redeem ${safe.toFixed(4)} xCHEESE to receive ~${expectedOutput.toFixed(4)} CHEESE.\n\n` +
-      `No fee, no cooldown — instant redemption at the current rate.\n\n` +
-      `Proceed?`
-    );
-    if (!confirmed) return false;
 
     setIsRedeeming(true);
     try {
