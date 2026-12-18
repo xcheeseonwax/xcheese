@@ -7,3 +7,7 @@
 - [x] Verify both balance labels in the running app with controlled wallet balances.
 - [x] Set the app up to publish on GitHub Pages (xcheese.github.io/xcheeseonwax).
 - [x] Switch the repository's Pages source to "GitHub Actions" — owner confirmed.
+
+- [x] Re-audit protocol contributions on-chain, add CHEESERam and CHEESECrypt, and refresh every baseline (snapshot 2026-12-18T22:57:48Z).
+- [x] Show rambo.chz as its own seventh contributor tile (owner's choice).
+- [x] Make live contribution updates robust: several history services in parallel, highest verified total wins, 5-minute refresh.

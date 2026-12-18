@@ -21,9 +21,11 @@ export interface ProtocolContributionsState {
   refetch: () => Promise<void>;
 }
 
+const REFRESH_INTERVAL_MS = 5 * 60_000;
+
 function seed(): ContributionTotal[] {
   return CHEESE_DAPP_CONTRIBUTORS.map((c) => ({
-    account: c.account,
+    account: c.accounts[0],
     displayName: c.displayName,
     baseline: c.baseline,
     increment: 0,
@@ -40,9 +42,9 @@ export function useProtocolContributions(): ProtocolContributionsState {
     setIsRefreshing(true);
     const results = await Promise.all(
       CHEESE_DAPP_CONTRIBUTORS.map(async (c) => {
-        const inc = await fetchIncrementalContribution(c.account, CONTRIBUTION_SNAPSHOT_AT);
+        const inc = await fetchIncrementalContribution(c.accounts, CONTRIBUTION_SNAPSHOT_AT);
         return {
-          account: c.account,
+          account: c.accounts[0],
           displayName: c.displayName,
           baseline: c.baseline,
           increment: inc ?? 0,
@@ -51,12 +53,21 @@ export function useProtocolContributions(): ProtocolContributionsState {
         };
       })
     );
-    setTotals(results);
+    // A failed refresh must never make a tile fall back below a total that
+    // was already confirmed on-chain.
+    setTotals((previous) =>
+      results.map((next) => {
+        const before = previous.find((p) => p.account === next.account);
+        return !next.isFresh && before?.isFresh ? { ...before, isFresh: false } : next;
+      })
+    );
     setIsRefreshing(false);
   }, []);
 
   useEffect(() => {
     fetchAll();
+    const interval = setInterval(fetchAll, REFRESH_INTERVAL_MS);
+    return () => clearInterval(interval);
   }, [fetchAll]);
 
   return {
