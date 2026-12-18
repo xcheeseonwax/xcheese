@@ -11,3 +11,8 @@
 - [x] Re-audit protocol contributions on-chain, add CHEESERam and CHEESECrypt, and refresh every baseline (snapshot 2026-12-18T22:57:48Z).
 - [x] Show rambo.chz as its own seventh contributor tile (owner's choice).
 - [x] Make live contribution updates robust: several history services in parallel, highest verified total wins, 5-minute refresh.
+
+- [x] Add comprehensive xCHEESE terms, risk acknowledgments and Mint/Redeem gate.
+- [x] Test unaccepted, accepted, cancelled and wallet-change behaviour; verify desktop/mobile terms in the running app with a simulated wallet (no real transactions).
+- [x] Keep the operator identity undisclosed, as requested; do not invent an entity or jurisdiction.
+- [ ] Qualified legal review of terms, enforceability and any required operator disclosures — requires independent legal review.

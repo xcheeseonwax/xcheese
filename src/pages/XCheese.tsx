@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { TermsConsent } from '@/components/xcheese/TermsConsent';
+import { XCHEESE_TERMS_VERSION } from '@/lib/xcheeseTerms';
 import { Header } from '@/components/Header';
 import { XCheeseStats } from '@/components/xcheese/XCheeseStats';
 import { XCheeseStaking } from '@/components/xcheese/XCheeseStaking';
@@ -23,9 +26,20 @@ const XCheese = () => {
   const [isMinting, setIsMinting] = useState(false);
   const [isRedeeming, setIsRedeeming] = useState(false);
   const [isClaimingRewards, setIsClaimingRewards] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [acceptance, setAcceptance] = useState<{ account: string; version: string } | null>(null);
+  const termsAccepted = !!account && acceptance?.account === account && acceptance?.version === XCHEESE_TERMS_VERSION;
+  useEffect(() => { setAcceptance(null); setTermsOpen(false); }, [account]);
+
+  const requireTerms = () => {
+    if (termsAccepted) return true;
+    setTermsOpen(true);
+    return false;
+  };
 
   const handleMint = async (amount: number): Promise<boolean> => {
     if (!session || !account) return false;
+    if (!requireTerms()) return false;
     
     const safe = sanitizeAmount(amount);
     if (safe === 0) {
@@ -59,6 +73,7 @@ const XCheese = () => {
 
   const handleRedeem = async (amount: number): Promise<boolean> => {
     if (!session || !account) return false;
+    if (!requireTerms()) return false;
     
     const safe = sanitizeAmount(amount);
     if (safe === 0) {
@@ -122,6 +137,16 @@ const XCheese = () => {
           <ClaimRewards onClaimRewards={handleClaimRewards} isClaiming={isClaimingRewards} />
           <RewardConversion />
 
+          <div className="w-full rounded-xl border border-primary/20 bg-card/60 p-4 space-y-2 text-xs text-muted-foreground">
+            <p className="font-semibold text-primary">Experimental &amp; unaudited — use at your own risk.</p>
+            <p>You could lose all tokens. No compensation is promised, subject to rights that cannot lawfully be excluded.</p>
+            <Link to="/terms" className="inline-block text-primary underline underline-offset-4">Terms of Use &amp; Risk Disclaimer</Link>
+            {account && <button className="block text-primary underline underline-offset-4" onClick={() => setTermsOpen(true)}>
+              {termsAccepted ? 'Review accepted terms' : 'Review & accept terms'}
+            </button>}
+            {termsAccepted && <p role="status">Terms v{XCHEESE_TERMS_VERSION} accepted for {account} during this visit.</p>}
+          </div>
+
           <XCheeseStaking
             account={account}
             onMint={handleMint}
@@ -155,6 +180,10 @@ const XCheese = () => {
           <ProtocolContributions />
         </div>
       </div>
+      {termsOpen && account && <TermsConsent key={account} open={termsOpen} onClose={() => setTermsOpen(false)} onAccept={() => {
+        setAcceptance({ account, version: XCHEESE_TERMS_VERSION });
+        setTermsOpen(false);
+      }} />}
     </div>
   );
 };
