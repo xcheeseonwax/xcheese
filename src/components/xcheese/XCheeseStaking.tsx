@@ -119,7 +119,7 @@ export function XCheeseStaking({
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">Mint xCHEESE</span>
-                <span className="text-muted-foreground font-mono">1:{stats.xcheesePerCheese.toFixed(4)}</span>
+                <span className="text-muted-foreground font-mono">Balance: {account ? balances.cheeseBalance.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : '—'} CHEESE</span>
               </div>
               <div className="p-3 rounded-lg bg-muted/30 border border-primary/10">
                 <div className="flex justify-between items-center">
@@ -204,7 +204,7 @@ export function XCheeseStaking({
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">Receive CHEESE</span>
-                <span className="text-muted-foreground font-mono">1:{stats.cheesePerXCheese.toFixed(4)}</span>
+                <span className="text-muted-foreground font-mono">Balance: {account ? balances.xcheeseBalance.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : '—'} xCHEESE</span>
               </div>
               <div className="p-3 rounded-lg bg-muted/30 border border-primary/10">
                 <div className="flex justify-between items-center">
