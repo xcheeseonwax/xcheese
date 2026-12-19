@@ -139,7 +139,7 @@ const XCheese = () => {
 
           <div className="w-full rounded-xl border border-primary/20 bg-card/60 p-4 space-y-2 text-xs text-muted-foreground">
             <p className="font-semibold text-primary">Experimental &amp; unaudited — use at your own risk.</p>
-            <p>You could lose all tokens. No compensation is promised, subject to rights that cannot lawfully be excluded.</p>
+            <p>You could lose all tokens. Compensation is never guaranteed. Any protocol funds are strictly limited, entirely discretionary, and may not cover losses, subject to mandatory statutory rights.</p>
             <Link to="/terms" className="inline-block text-primary underline underline-offset-4">Terms of Use &amp; Risk Disclaimer</Link>
             {account && <button className="block text-primary underline underline-offset-4" onClick={() => setTermsOpen(true)}>
               {termsAccepted ? 'Review accepted terms' : 'Review & accept terms'}

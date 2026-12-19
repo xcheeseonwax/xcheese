@@ -1,10 +1,10 @@
-export const XCHEESE_TERMS_VERSION = '1.1';
+export const XCHEESE_TERMS_VERSION = '1.2';
 export const XCHEESE_TERMS_DATE = '19 December 2026';
 
 export const XCHEESE_ACKNOWLEDGMENTS = [
   'I have read and agree to the xCHEESE Terms of Use and Risk Disclaimer.',
   'I understand the contracts are experimental and unaudited, and I could lose all tokens I use with xCHEESE.',
-  'I understand no compensation is promised and accept the liability limitations, subject to rights that cannot lawfully be excluded.',
+  'I understand compensation is not guaranteed, that any community or protocol funds are finite and entirely discretionary, and I accept the liability limitations subject to rights that cannot lawfully be excluded.',
 ] as const;
 
 export const XCHEESE_TERMS_SECTIONS = [
@@ -88,10 +88,10 @@ export const XCHEESE_TERMS_SECTIONS = [
     ],
   },
   {
-    title: '12. No compensation or recovery promise',
+    title: '12. Protocol funds and no guaranteed compensation',
     paragraphs: [
-      'There is no promised insurance, compensation fund, bailout, refund, reimbursement or token recovery service for xCHEESE. If software fails, an exploit occurs, access is lost or tokens lose value, you should not expect the CHEESE team, protocol, DAO, developers or contributors to replace your tokens or cover your loss.',
-      'Any voluntary assistance would not create a continuing compensation obligation. This statement does not remove a remedy, refund or other right that applicable law requires and does not permit excluding.',
+      'xCHEESE does not provide insurance, a bailout, or an entitlement to reimbursement. While separate protocol or community funds may exist from time to time, those funds are finite, may not cover losses, and are not dedicated insurance pools. In the event of an exploit, bug, software failure, or financial loss, any decision to use available funds for recovery, bounties, or voluntary relief is entirely discretionary and voluntary. Users have no legal claim, property right, or contractual entitlement to any protocol funds.',
+      'Any voluntary assistance does not create a continuing compensation obligation. Nothing in this section removes a remedy, refund or other right that applicable law requires and does not permit excluding.',
     ],
   },
   {
@@ -112,7 +112,7 @@ export const XCHEESE_TERMS_SECTIONS = [
   {
     title: '15. Mandatory rights take priority',
     paragraphs: [
-      'Nothing in these terms limits consumer protections, statutory guarantees or other mandatory rights and remedies that cannot lawfully be waived. These rights take priority over inconsistent wording, including the no-compensation statement and liability limitations. If a clause is unenforceable, it applies only to the extent lawfully permitted, and the remaining clauses continue where lawful.',
+      'Nothing in these terms limits consumer protections, statutory guarantees or other mandatory rights and remedies that cannot lawfully be waived. These rights take priority over inconsistent wording, including the compensation and protocol-funds statement and liability limitations. If a clause is unenforceable, it applies only to the extent lawfully permitted, and the remaining clauses continue where lawful.',
     ],
   },
   {
