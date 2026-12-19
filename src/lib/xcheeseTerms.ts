@@ -1,5 +1,5 @@
-export const XCHEESE_TERMS_VERSION = '1.0';
-export const XCHEESE_TERMS_DATE = '18 December 2026';
+export const XCHEESE_TERMS_VERSION = '1.1';
+export const XCHEESE_TERMS_DATE = '19 December 2026';
 
 export const XCHEESE_ACKNOWLEDGMENTS = [
   'I have read and agree to the xCHEESE Terms of Use and Risk Disclaimer.',
@@ -116,9 +116,14 @@ export const XCHEESE_TERMS_SECTIONS = [
     ],
   },
   {
-    title: '16. Availability, permissions and changes',
+    title: '16. Administrative controls, key custody and immutability roadmap',
     paragraphs: [
-      'The interface may be changed, interrupted or discontinued. Access to a hosted page is separate from availability of contracts on WAX. Do not assume administrative keys have been removed, contracts are immutable, future changes are impossible, or a dedicated operator permission eliminates all administrative risks. Check current on-chain code and permissions if these matters affect your decision.',
+      'The interface may be changed, interrupted or discontinued. Access to a hosted page is separate from availability of contracts on WAX.',
+      'As at the publication date of this version, the xCHEESE contracts are not immutable. The owner and active permissions of xcheeseliqst are each controlled by a single key held by one operator; the active permission additionally carries the contract’s own eosio.code authority so that the contract can send its own transfers. A person holding either key can replace the contract code, change the account permissions and sign transfers of tokens held by the account, including the CHEESE backing. The published contract source has no action that withdraws backing other than Redeem, but that does not restrict what these keys can do directly. The x.cheese token account is likewise controlled by single owner and active keys, which can replace the token contract code.',
+      'The operator’s stated practice is to keep the xcheeseliqst owner key offline in cold storage and to use it only for permission changes. This is a statement of intended practice. It cannot be verified on-chain and is not a warranty. Offline custody reduces exposure to online compromise; it does not remove the risk of loss, theft, coercion, hardware failure or human error. The active key is used for routine operations and is more exposed.',
+      'The stated intention is to remove person-held keys from the owner and active permissions after an observation period, targeted at roughly 60 to 90 days of stable operation following public launch. The intended end state is an owner permission set to an unusable null key and an active permission limited to the contract’s own eosio.code authority, so that the contract code and permissions can no longer be changed by anyone. A narrowly scoped permission limited to the reward-conversion action may remain. This is a target, not a commitment or a deadline: it may be delayed, changed or abandoned, and no date is promised. Until the change is completed and visible on-chain, treat the contracts as administratively controlled.',
+      'Removing the keys would be irreversible. Afterwards nobody would be able to fix a defect, respond to an exploit, upgrade the contract or recover tokens, and configuration such as the Alcor pool used for reward conversion may no longer be changeable. Immutability removes administrative-key risk; it does not make the software safe, audited or free of defects.',
+      'Do not assume administrative keys have been removed, contracts are immutable, future changes are impossible, or a dedicated operator permission eliminates all administrative risks. Statements in this section describe the position at publication and can become outdated. Check current on-chain code and permissions if these matters affect your decision.',
       'Updated terms will be published with a new version. You must review the version presented for your next interaction. New wording does not retroactively remove mandatory rights or change an already executed blockchain transaction. Continued access to public information is not treated by this gate as acceptance.',
     ],
   },

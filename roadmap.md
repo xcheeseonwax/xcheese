@@ -16,3 +16,6 @@
 - [x] Test unaccepted, accepted, cancelled and wallet-change behaviour; verify desktop/mobile terms in the running app with a simulated wallet (no real transactions).
 - [x] Keep the operator identity undisclosed, as requested; do not invent an entity or jurisdiction.
 - [ ] Qualified legal review of terms, enforceability and any required operator disclosures — requires independent legal review.
+
+- [x] Disclose key custody and the immutability roadmap in Terms section 16 (v1.1) and on About.
+- [ ] Remove person-held keys from xcheeseliqst (owner → null key, active → eosio.code only) after the observation period — waits on the owner; set up `swapper` first (launch plan 1k).

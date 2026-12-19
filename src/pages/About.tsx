@@ -14,6 +14,7 @@ import {
   ArrowDown,
   BarChart3,
   Users,
+  KeyRound,
 } from "lucide-react";
 
 const About = () => {
@@ -316,6 +317,42 @@ const About = () => {
                 </Card>
               ))}
             </div>
+
+            <Card className="mt-6 bg-background border-primary/20">
+              <CardContent className="p-6 space-y-4">
+                <div className="flex items-center gap-3">
+                  <KeyRound className="w-5 h-5 text-primary" />
+                  <h3 className="font-display font-semibold">Key Custody &amp; Immutability Roadmap</h3>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  xCHEESE is not immutable yet. The contract accounts still have administrative keys, and this section explains what they can do and what is planned for them.
+                </p>
+                <ul className="space-y-3 text-sm text-muted-foreground">
+                  <li>
+                    <strong className="text-foreground">Today — single-operator control.</strong>{" "}
+                    The owner and active permissions of xcheeseliqst are each held by one key. Either key can replace the contract code, change permissions and move tokens held by the account, including the CHEESE backing. The contract code itself has no action that withdraws backing other than Redeem.
+                  </li>
+                  <li>
+                    <strong className="text-foreground">Custody — owner key kept offline.</strong>{" "}
+                    The operator&apos;s stated practice is to keep the owner key in cold storage and use it only for permission changes. This cannot be verified on-chain and reduces, but does not remove, key risk.
+                  </li>
+                  <li>
+                    <strong className="text-foreground">Planned — remove the keys.</strong>{" "}
+                    After an observation period targeted at roughly 60–90 days of stable operation following public launch, the intention is to set the owner permission to an unusable null key and limit the active permission to the contract&apos;s own code authority. A narrowly scoped permission for reward conversion may remain. This is a target, not a promise or a deadline.
+                  </li>
+                  <li>
+                    <strong className="text-foreground">After that — no fixes either.</strong>{" "}
+                    Once the keys are removed, nobody can change the code, repair a defect or recover tokens. Immutability removes key risk; it does not make the software audited or free of defects.
+                  </li>
+                </ul>
+                <p className="text-sm text-muted-foreground">
+                  Verify the current permissions yourself on{" "}
+                  <a href="https://waxblock.io/account/xcheeseliqst#keys" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">waxblock.io</a>
+                  {" "}before relying on any of this, and read the{" "}
+                  <Link to="/terms" className="text-primary hover:underline">Terms of Use &amp; Risk Disclaimer</Link>.
+                </p>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </section>

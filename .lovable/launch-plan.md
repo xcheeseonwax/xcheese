@@ -73,11 +73,18 @@ All from **[Anchor]** as your normal user wallet:
 5. Wait a day for vote rewards, then push action `claimrewards` (anyone can call it). Watch the trace on waxblock to confirm WAX arrived and 20% was delegated to CPU. The other 80% stays as liquid WAX on `xcheeseliqst`.
 6. Convert the liquid WAX with `swaprewards` (see 1l). Confirm CHEESE came back from `swap.alcor` and `cheese_backing` grew by that amount.
 
-### 1k. (Optional) Lock the contract
-Once you're satisfied:
-- **[waxblock.io]** `xcheeseliqst` → Permissions → set `owner` and `active` to `eosio.prods@active` (effectively no one) **or** to a multisig you control. This makes the contract immutable.
-- Skip this if you want to keep the ability to fix bugs or change `setpoolid`.
-- **Before locking, set up the `swapper` permission in 1l.** `swaprewards` needs the contract's own authorization; without a working key for it, claimed WAX can never be converted to CHEESE.
+### 1k. Key custody now, lock later (publicly disclosed in Terms section 16 and About)
+**Now:** keep the `xcheeseliqst@owner` key offline (cold storage / hardware wallet) and use it only for permission changes. Day-to-day actions use `active`. Note that the `active` key can also replace the contract code and move the vault's tokens, so it needs careful custody too.
+
+**Later (target: roughly 60–90 days of stable operation after public launch; a target, not a promise):** make the contract immutable. Both permissions must change — locking `owner` alone is not enough, because the `active` key can still redeploy code and transfer backing.
+1. First set up and test the `swapper` permission in 1l. `swaprewards` needs the contract's own authorization; without a working key for it, claimed WAX can never be converted to CHEESE.
+2. Confirm the Alcor pool id is final — `setpoolid` can no longer be called afterwards.
+3. **[waxblock.io]** `xcheeseliqst` → Permissions → edit `active`: remove the key, keep **only** `xcheeseliqst@eosio.code` (weight 1, threshold 1). Removing `eosio.code` would break Mint and Redeem.
+4. Verify a Mint and a Redeem still work.
+5. Last, edit `owner`: replace the key with the null key `EOS1111111111111111111111111111111114T1Anm`. This is irreversible.
+6. Consider the same for `x.cheese` (its keys can replace the token contract code).
+- After this nobody can fix bugs, upgrade, or recover tokens.
+- When done, publish a new terms version and update the About roadmap card.
 
 ### 1l. Converting claimed WAX to CHEESE (`swaprewards`)
 `swaprewards` is the only way the contract swaps WAX. It is not public, because the caller sets the price floor.
